@@ -5,6 +5,9 @@ on:
   push:
     branches: [feat/v2-premium]
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -24,8 +27,10 @@ jobs:
           npx vite preview --port 4173 --strictPort &
           sleep 3
           node scripts/compare-shots.mjs http://localhost:4173 shots/after
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: shots
-          retention-days: 7
+      - name: Publish to a review branch
+        run: |
+          cd shots
+          git init -q -b review/v2-shots
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Before/after screenshots for PR #2"
+          git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" review/v2-shots
