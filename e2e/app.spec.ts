@@ -71,6 +71,18 @@ test('charging map ranks compatible stations, explains them and never lists an i
   await expect(page.getByText('tiles could not be loaded').or(page.getByText('needs WebGL'))).toBeVisible();
 });
 
+test('3D: the home tour renders the car and each anatomy system can be opened', async ({ page }) => {
+  await offline(page);
+  await page.goto('/');
+  await expect(page.getByTestId('ev3d')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+  await expect(page.getByText('Original 3D model, not a specific car')).toBeAttached();
+  await page.goto('/anatomy');
+  await expect(page.getByTestId('ev3d')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+  await page.getByTestId('part-motor').click();
+  await expect(page.getByTestId('part-motor')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Electric Motor' })).toBeInViewport();
+});
+
 test('network failure shows a clear error with retry, not a blank page', async ({ page }) => {
   await offline(page, false);
   await page.goto('/map');

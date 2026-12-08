@@ -5,13 +5,13 @@
 An electric mobility platform for Israel: find a charger that really fits your car, plan electric trips, compare cars and home chargers, preview a charger on a photo of your home, and take care of the battery and the whole car.
 
 - **Live demo:** https://voltroute-ai-qnvj.onrender.com (free Render static site)
-- **Stack:** React 19, TypeScript, Vite, Tailwind CSS 4, MapLibre GL, React Router, Vitest, Playwright. No backend: static site, personal data in the browser (localStorage).
+- **Stack:** React 19, TypeScript, Vite, Tailwind CSS 4, three.js (real-time 3D), MapLibre GL, React Router, Vitest, Playwright. No backend: static site, personal data in the browser (localStorage).
 
 ## What it does
 
 | Area | What works today |
 |---|---|
-| Charging Map | Real stations from OpenStreetMap, clustering, search (city, address, operator, name), geolocation, filters (DC, power, operator, favourites), list and map, Waze / Google Maps / Apple Maps links |
+| Charging Map | Real stations from OpenStreetMap, tilted 3D map with buildings in relief (2D/3D switch), clustering, search (city, address, operator, name), geolocation, filters (DC, power, operator, favourites), list and map, Waze / Google Maps / Apple Maps links |
 | Find My Charger | Car + battery level → stations ranked by *Nearest*, *Fastest compatible*, *Lowest known price* or *Best overall match*. Each pick shows road distance and time (OSRM, estimate flagged otherwise), battery on arrival, usable power, connector, time and cost to 80% and why it was chosen. A station is only proposed if the car arrives with a 10% reserve; if none is reachable the app says so. Incompatible stations are never recommended |
 | Station sheet | “Availability unknown” always shown (no live data), operator, address, GPS, connectors and power, charging points, hours, mapped price, access, last map update, compatibility with your car and why, charge time and cost estimate with its assumptions, compare, favourite |
 | Vehicles | 22 versions (Tesla Model 3/Y, BYD Atto 3 / Dolphin / Seal / Sealion 7, Hyundai IONIQ 5/6, Kia EV3/EV6/EV9, XPeng G6/G9, MG4, Volvo EX30, Polestar 2, Zeekr X, BMW iX1, VW ID.4), one entry per version and period, each checked against EV Database on 8 Dec 2026 with a link to its sheet; photos with credits; comparison; *Set as my vehicle* |
@@ -37,7 +37,7 @@ An electric mobility platform for Israel: find a charger that really fits your c
 
 ## Film and car presentation
 
-The home page opens with a short skippable loader, then a full-screen photograph and a scroll sequence of real Tesla Model Y photographs (front, profile, rear, cabin, cockpit, charge port) that cross-fade as you scroll — real images, no faked camera moves. Battery, motor and chassis chapters use an original technical illustration, labelled as such. The cinematic film needs licensed footage or a licensed 3D model (no paid generation was used):
+The home page opens with a short skippable loader and a full-screen photograph, then a **real-time 3D tour** (three.js): an original procedural model of a generic electric crossover turns as you scroll (front, profile, rear, charge port opening), then becomes see-through to show the battery modules lit by charge level, the motors, the cooling loop and the energy flowing to the wheels. It is labelled as an original model, not a specific car. The **Electric Anatomy** page uses the same model: drag to turn it, click a part (battery, motors, charge port, cooling, brakes, cockpit) to open its chapter. Without WebGL the pages fall back to the real photographs and the technical illustration; reduced-motion users get the views without animation. The 3D code (`src/three`) loads only on these pages.
 
 | # | Scene | Shot |
 |---|---|---|

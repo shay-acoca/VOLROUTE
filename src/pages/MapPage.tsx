@@ -217,22 +217,42 @@ function StationMap({ stations, vehicle, here, selected, onSelect }: { stations:
   const map = useRef<maplibregl.Map | null>(null);
   const [failed, setFailed] = useState('');
   const [ready, setReady] = useState(false);
+  const [tilt, setTilt] = useState(true);
 
   useEffect(() => {
     if (!box.current) return;
     let m: maplibregl.Map;
     try {
-      m = new maplibregl.Map({ container: box.current, style: STYLE, bounds: [[ISRAEL_BBOX[0], ISRAEL_BBOX[1]], [ISRAEL_BBOX[2], ISRAEL_BBOX[3]]], attributionControl: { compact: true } });
+      m = new maplibregl.Map({ container: box.current, style: STYLE, bounds: [[ISRAEL_BBOX[0], ISRAEL_BBOX[1]], [ISRAEL_BBOX[2], ISRAEL_BBOX[3]]], pitch: 52, bearing: -14, maxPitch: 70, attributionControl: { compact: true } });
     } catch {
       setFailed('The interactive map needs WebGL, which is not available here. The list still works.');
       return;
     }
     map.current = m;
-    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    m.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right');
     m.on('error', (e: maplibregl.ErrorEvent) => {
       if (!m.isStyleLoaded() && /style|fetch|tile/i.test(String(e.error?.message ?? ''))) setFailed('Map tiles could not be loaded. The station list still works.');
     });
     m.on('load', () => {
+      // Buildings in relief (OpenMapTiles heights), under the labels and the stations.
+      const label = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+      if (m.getSource('openmaptiles'))
+        m.addLayer(
+          {
+            id: 'buildings-3d',
+            type: 'fill-extrusion',
+            source: 'openmaptiles',
+            'source-layer': 'building',
+            minzoom: 12,
+            paint: {
+              'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 0], 0, '#1b2129', 60, '#26313d', 150, '#31486a'],
+              'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 12, 0, 14, ['coalesce', ['get', 'render_height'], 6]],
+              'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 12, 0, 14, ['coalesce', ['get', 'render_min_height'], 0]],
+              'fill-extrusion-opacity': 0.88,
+            },
+          },
+          label,
+        );
       m.addSource('stations', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 44, clusterMaxZoom: 13 });
       m.addLayer({ id: 'clusters', type: 'circle', source: 'stations', filter: ['has', 'point_count'], paint: { 'circle-color': '#3984FF', 'circle-opacity': 0.85, 'circle-radius': ['step', ['get', 'point_count'], 14, 20, 18, 100, 24] } });
       m.addLayer({ id: 'count', type: 'symbol', source: 'stations', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12 }, paint: { 'text-color': '#ffffff' } });
@@ -269,10 +289,22 @@ function StationMap({ stations, vehicle, here, selected, onSelect }: { stations:
     else m.flyTo({ center: [here.lon, here.lat], zoom: 11 });
   }, [selected, here, ready, stations]);
 
+  const toggleTilt = () => {
+    const m = map.current;
+    const next = !tilt;
+    setTilt(next);
+    m?.easeTo({ pitch: next ? 52 : 0, bearing: next ? -14 : 0, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900 });
+  };
+
   return (
     <div className="panel relative h-[55vh] overflow-hidden lg:h-[52vh]">
       <div ref={box} className="h-full w-full" data-testid="map" />
       {failed && <p className="absolute inset-x-3 top-3 rounded-xl bg-obsidian/90 p-3 text-sm text-amber" role="status">{failed}</p>}
+      {!failed && (
+        <button type="button" onClick={toggleTilt} aria-pressed={tilt} data-testid="map-3d" className="absolute bottom-3 start-3 rounded-full border border-titanium/20 bg-obsidian/85 px-3 py-1.5 text-xs font-medium backdrop-blur hover:border-electric">
+          {tilt ? '3D · switch to 2D' : '2D · switch to 3D'}
+        </button>
+      )}
     </div>
   );
 }

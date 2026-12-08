@@ -4,6 +4,9 @@ import { useT } from '../lib/i18n';
 import { PHOTOS, type Photo } from '../data/media';
 import { EvSchematic } from '../components/EvSchematic';
 import { startDemo } from '../components/DemoTour';
+import { Ev3D, reducedMotion, webglAvailable } from '../components/Ev3D';
+import type { Stage } from '../three/stage';
+import { sample, sectionProgress, TOUR } from '../three/path';
 
 /** Film slot: when public/video/intro.mp4 is delivered, it plays behind the hero (see README, "Film"). */
 const INTRO = '/video/intro.mp4';
@@ -65,7 +68,7 @@ export function Home() {
         </div>
       </section>
 
-      <Showcase />
+      <CarStage paused={intro} />
 
       <section aria-label="Beneath the surface" className="mx-auto max-w-[1440px] px-4 py-24 sm:px-6">
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
@@ -96,7 +99,81 @@ export function Home() {
   );
 }
 
-/** The car stays centre stage; each scroll step brings a new real photograph (cross-fade, no fake camera move). */
+const STEPS: { eyebrow: string; title: string; text: string }[] = [
+  { eyebrow: '01 · Front', title: 'A face shaped by air.', text: 'No grille to feed: the nose is closed and smooth, the lights stretched into one thin line. Less drag, more range.' },
+  { eyebrow: '02 · Profile', title: 'One continuous line.', text: 'A long wheelbase leaves room for the battery between the axles; a fast roofline and covered wheels do the rest.' },
+  { eyebrow: '03 · Rear', title: 'Quiet power.', text: 'No exhaust and no gearbox to shift: the rear motor sits low between the wheels, with full torque from zero.' },
+  { eyebrow: '04 · Charge port', title: 'Type 2 and CCS2, one port.', text: 'AC at home through Type 2, DC fast charging through CCS2, the standards used across Israel. Energy goes straight to the pack.' },
+  { eyebrow: '05 · Battery', title: 'The floor is the battery.', text: 'Modules lie flat between the axles: a low centre of gravity and a flat cabin floor. The lit cells show a 72% charge.' },
+  { eyebrow: '06 · Motors', title: 'Energy to the wheels.', text: 'Current flows from the pack to a motor on each axle. Lift off, and the same motors send energy back.' },
+];
+
+/** Scroll-driven 3D tour of an original model; falls back to the photographs when WebGL is not available. */
+function CarStage({ paused }: { paused: boolean }) {
+  const [gl, setGl] = useState(() => webglAvailable());
+  return gl ? <Tour3D paused={paused} onFail={() => setGl(false)} /> : <Showcase />;
+}
+
+/** The 3D stage starts once the short intro has gone, so the intro stays smooth. */
+function Tour3D({ paused, onFail }: { paused: boolean; onFail: () => void }) {
+  const sec = useRef<HTMLElement>(null);
+  const stage = useRef<Stage | null>(null);
+  const [step, setStep] = useState(0);
+  const update = useRef(() => {});
+  useEffect(() => {
+    const snap = reducedMotion();
+    let raf = 0;
+    const run = () => {
+      const el = sec.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const top = 64;
+      const f = sample(TOUR, sectionProgress(r.top - top, r.height, window.innerHeight - top), snap);
+      stage.current?.setFrame(f);
+      setStep(f.step);
+    };
+    update.current = run;
+    const on = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(run);
+    };
+    run();
+    addEventListener('scroll', on, { passive: true });
+    addEventListener('resize', on);
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener('scroll', on);
+      removeEventListener('resize', on);
+    };
+  }, []);
+  const cur = STEPS[step]!;
+  return (
+    <section ref={sec} aria-label="The car in 3D, view by view" className="relative" style={{ height: `${STEPS.length * 75}svh` }}>
+      <div className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_60%,rgba(57,132,255,0.16),transparent_60%)]" />
+        {!paused && <Ev3D
+          label="Original 3D model of a generic electric crossover, turning as you scroll"
+          onReady={(s) => {
+            stage.current = s;
+            update.current();
+          }}
+          onFail={onFail}
+        />}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto max-w-[1440px] px-4 pb-8 sm:px-6 sm:pb-12">
+          <div key={step} className="max-w-md animate-[fadeUp_.5s_ease-out]" aria-live="polite">
+            <p className="eyebrow">{cur.eyebrow}</p>
+            <p className="mt-2 text-2xl font-semibold sm:text-4xl">{cur.title}</p>
+            <p className="mt-3 text-sm text-titanium sm:text-base">{cur.text}</p>
+          </div>
+        </div>
+        <div className="absolute end-4 top-4 flex gap-1 sm:end-6" aria-hidden>{STEPS.map((_, k) => <span key={k} className={`h-1 w-5 rounded-full ${k === step ? 'bg-electric' : 'bg-titanium/30'}`} />)}</div>
+        <p className="absolute bottom-2 end-3 text-[10px] text-titanium/70">Original 3D model, not a specific car</p>
+      </div>
+    </section>
+  );
+}
+
+/** Fallback without WebGL: each scroll step brings a new real photograph (cross-fade, no fake camera move). */
 function Showcase() {
   const [i, setI] = useState(0);
   const steps = useRef<(HTMLDivElement | null)[]>([]);

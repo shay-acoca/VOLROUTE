@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const launchOptions = { executablePath: process.env.CHROME_PATH || undefined };
+// Software WebGL so the 3D car renders on machines without a GPU (CI).
+const launchOptions = { executablePath: process.env.CHROME_PATH || undefined, args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] };
 
 export default defineConfig({
   testDir: './e2e',
