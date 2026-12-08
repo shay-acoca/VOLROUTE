@@ -4,7 +4,16 @@ import { ask, askOnline, ONLINE_ENABLED, type Answer } from '../lib/assistant';
 import { useStations } from '../lib/stations';
 import { useStore } from '../lib/store';
 import { useT } from '../lib/i18n';
-import { PageHeader, Wrap, useVehicle } from '../components/ui';
+import { DataTag, PageHeader, Wrap, useVehicle } from '../components/ui';
+
+/** Topic → index of the matching example question, in every language. */
+const TOPICS: [string, number][] = [['Range', 4], ['Charging', 1], ['Trips', 2], ['Battery care', 5], ['Consumption', 3], ['Compatibility', 0]];
+const LIMITS = [
+  'Not connected to your car: the battery level and mileage are the ones you enter.',
+  'Live availability is never known; prices only when they are mapped on OpenStreetMap.',
+  'Ranges, times and costs are estimates from WLTP figures and the conditions you set.',
+  'No fault diagnosis and no high-voltage instructions: those are for a qualified technician.',
+];
 
 const EXAMPLES: Record<string, string[]> = {
   en: ['Where can I find a compatible charger near me?', 'Which charger should I buy?', 'Can I reach Eilat?', 'Why is my battery draining fast?', 'How can I improve my range?', 'How do I protect my battery in summer?', 'Where should I put a charger in my garden?', 'When should I service my car?'],
@@ -40,7 +49,7 @@ export default function Assistant() {
 
   return (
     <>
-      <PageHeader eyebrow={t('ai')} title="Volt AI">An assistant for your car, working locally on VoltRoute’s stations, catalogue and calculators. It does not diagnose faults and never invents safety information.</PageHeader>
+      <PageHeader eyebrow={t('ai')} title="Volt AI">Plain answers about range, charging, trips, battery care and compatibility, built from VOLTROUTE’s stations, catalogue and calculators. It explains each recommendation and says what it cannot know.</PageHeader>
       <Wrap className="grid gap-6 pb-24 lg:grid-cols-[1fr_320px]">
         <section className="panel flex min-h-[60vh] flex-col p-4" aria-label="Conversation">
           <div className="flex-1 space-y-4" aria-live="polite" data-testid="chat">
@@ -60,11 +69,27 @@ export default function Assistant() {
             <button className="btn btn-primary" disabled={busy}>{busy ? '…' : t('send')}</button>
           </form>
         </section>
-        <aside className="space-y-3">
-          <p className="label">Try</p>
-          {(EXAMPLES[lang] ?? EXAMPLES.en!).map((e) => <button key={e} onClick={() => send(e)} className="panel block w-full p-3 text-start text-sm hover:border-titanium/30">{e}</button>)}
+        <aside className="space-y-5">
+          <div>
+            <p className="label">Ask about</p>
+            <div className="mt-2 flex flex-wrap gap-2" data-testid="topics">
+              {TOPICS.map(([label, i]) => {
+                const q = (EXAMPLES[lang] ?? EXAMPLES.en!)[i]!;
+                return <button key={label} onClick={() => send(q)} title={q} className="rounded-full border border-titanium/20 px-3 py-1.5 text-sm text-ice hover:border-electric hover:text-electric">{label}</button>;
+              })}
+            </div>
+          </div>
+          <details className="panel p-3 text-sm">
+            <summary className="cursor-pointer text-titanium">More questions</summary>
+            <div className="mt-2 space-y-2">{(EXAMPLES[lang] ?? EXAMPLES.en!).slice(6).map((e) => <button key={e} onClick={() => send(e)} className="block w-full rounded-xl bg-obsidian p-2.5 text-start hover:text-electric">{e}</button>)}</div>
+          </details>
           <button className="btn btn-ghost w-full" onClick={() => navigator.geolocation?.getCurrentPosition((p) => setHere({ lat: p.coords.latitude, lon: p.coords.longitude }))}>{here ? '✓ Location shared' : t('locate')}</button>
-          <p className="text-xs text-titanium">{ONLINE_ENABLED ? 'Local engine first; general questions may go to the configured online model (key kept server-side).' : 'Local mode (no online AI configured). Location stays in this browser.'}</p>
+          <section className="panel p-4" aria-label="Limits" data-testid="ai-limits">
+            <p className="label">What Volt AI does not know</p>
+            <ul className="mt-2 space-y-2 text-sm text-titanium">{LIMITS.map((l) => <li key={l}>· {l}</li>)}</ul>
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-titanium"><DataTag kind="estimate" /> <DataTag kind="mapped" /> <DataTag kind="catalogue" /></p>
+            <p className="mt-3 text-xs text-titanium">{ONLINE_ENABLED ? 'Local rules first; general questions may go to the configured online model (key kept server-side).' : 'Answers come from local rules over the app’s data. Nothing you type leaves this browser.'}</p>
+          </section>
         </aside>
       </Wrap>
     </>

@@ -6,7 +6,7 @@ export interface Photo {
   src: string;
   alt: string;
   credit: string;
-  licence: 'CC BY-SA 4.0' | 'CC BY 4.0' | 'CC BY-SA 3.0' | 'CC BY-SA 2.0' | 'CC0' | 'Unsplash License';
+  licence: 'CC BY-SA 4.0' | 'CC BY 4.0' | 'CC BY-SA 3.0' | 'CC BY-SA 2.0' | 'CC BY 2.5' | 'CC0' | 'Unsplash License';
   source: string;
 }
 
@@ -29,6 +29,7 @@ export const PHOTOS = {
   myRear: commons('8/84', '2023_Tesla_Model_Y_Long_Range_All-Wheel_Drive_in_Pearl_White_Multi-Coat%2C_rear_right%2C_2024-09-25.jpg', 'Tesla Model Y Long Range, rear three-quarter view', 'Elise240SX', 'CC BY-SA 4.0'),
   myInterior: commons('5/54', 'Tesla_Model_Y_2025_interior.jpg', 'Tesla Model Y (2025) interior and central screen', 'Ethan Llamas', 'CC BY-SA 4.0'),
   myDash: commons('4/4e', 'Tesla_Model_Y_Juniper_Long_Range_AWD_White_%2B_Black_03.jpg', 'Tesla Model Y (Juniper) dashboard and steering wheel', 'Ethan Llamas', 'CC BY-SA 4.0'),
+  israelRoad: commons('a/a6', 'PikiWiki_Israel_10017_Transport_in_Israel.JPG', 'A tunnel on Highway 6 near the Ben Shemen interchange, Israel', 'Oren Peles (PikiWiki – Israel free image collection)', 'CC BY 2.5'),
   myPort: { src: `${C}/9/9f/Tesla-model-y-type-2-eu-connector-with-symbols.jpg`, alt: 'Tesla Model Y charge port (Type 2 / CCS2, European version)', credit: 'שרשר', licence: 'CC BY 4.0', source: 'https://commons.wikimedia.org/wiki/File:Tesla-model-y-type-2-eu-connector-with-symbols.jpg' } as Photo,
 } satisfies Record<string, Photo>;
 

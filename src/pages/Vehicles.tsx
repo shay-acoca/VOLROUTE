@@ -5,7 +5,8 @@ import { CAR_PHOTOS } from '../data/media';
 import { DEFAULT_PRICES, estimateCharge } from '../lib/core';
 import { setVehicle } from '../lib/store';
 import { useT } from '../lib/i18n';
-import { Note, PageHeader, PhotoFrame, Wrap, useVehicle, fmtMin } from '../components/ui';
+import { DataTag, Note, PageHeader, PhotoFrame, Wrap, useVehicle, fmtMin } from '../components/ui';
+import { recommendVehicles, type Needs } from '../lib/insights';
 
 export default function Vehicles() {
   const { id } = useParams();
@@ -20,6 +21,8 @@ export default function Vehicles() {
     <>
       <PageHeader eyebrow={t('vehicles')} title="Electric Vehicle Showroom">One entry per version and sales period, never mixed. Every figure was checked against EV Database (European specification) on 8 December 2026; Israeli-market versions can differ.</PageHeader>
       <Wrap className="pb-24">
+        <Matcher />
+        <h2 className="mb-4 mt-14 text-2xl font-semibold tracking-tight">All versions</h2>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Brand">
           <button onClick={() => setBrand('')} className={`rounded-full px-3 py-1.5 text-sm ${!brand ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>All ({VEHICLES.length})</button>
           {brands.map((b) => <button key={b} onClick={() => setBrand(b)} className={`rounded-full px-3 py-1.5 text-sm ${brand === b ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>{b}</button>)}
@@ -113,5 +116,47 @@ function VehicleDetail({ v }: { v: Vehicle }) {
         </div>
       </Wrap>
     </>
+  );
+}
+
+/** "Which car fits me?": ranks the catalogue with the driver's own numbers and says why. */
+function Matcher() {
+  const [n, setN] = useState<Needs>({ dailyKm: 50, trips: 'monthly', homeCharging: true });
+  const picks = useMemo(() => recommendVehicles(n), [n]);
+  return (
+    <section className="panel panel-lift p-6 sm:p-8" aria-label="Find the car that fits" data-testid="matcher">
+      <p className="eyebrow">Personal recommendation</p>
+      <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Which car fits how you drive?</h2>
+      <div className="mt-6 grid gap-4 md:grid-cols-3">
+        <label className="block"><span className="label">Daily distance: {n.dailyKm} km</span><input type="range" min={10} max={250} step={5} value={n.dailyKm} onChange={(e) => setN({ ...n, dailyKm: Number(e.target.value) })} className="mt-3 w-full accent-electric" /></label>
+        <label className="block"><span className="label">Long trips</span>
+          <select className="field mt-1" value={n.trips} onChange={(e) => setN({ ...n, trips: e.target.value as Needs['trips'] })}>
+            <option value="rare">Rarely</option><option value="monthly">About once a month</option><option value="weekly">Every week</option>
+          </select>
+        </label>
+        <label className="block"><span className="label">Charger where the car sleeps</span>
+          <select className="field mt-1" value={n.homeCharging ? 'yes' : 'no'} onChange={(e) => setN({ ...n, homeCharging: e.target.value === 'yes' })}>
+            <option value="yes">Yes, or planned</option><option value="no">No, public charging</option>
+          </select>
+        </label>
+      </div>
+      <ol className="mt-6 grid gap-4 lg:grid-cols-3">
+        {picks.map((p, i) => {
+          const photo = CAR_PHOTOS[p.vehicle.modelId];
+          return (
+            <li key={p.vehicle.id} className="overflow-hidden rounded-2xl border border-titanium/10 bg-obsidian/60" data-testid="match">
+              {photo && <PhotoFrame photo={photo} className="aspect-[16/9]" />}
+              <div className="p-4">
+                <p className="label">#{i + 1} · match score {p.score}/100</p>
+                <Link to={`/vehicles/${p.vehicle.id}`} className="mt-1 block text-lg font-semibold hover:text-electric">{p.vehicle.brand} {p.vehicle.model}</Link>
+                <p className="text-xs text-titanium">{p.vehicle.version}</p>
+                <ul className="mt-3 space-y-1.5 text-sm text-titanium">{p.reasons.map((r) => <li key={r}>· {r}</li>)}</ul>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-titanium"><DataTag kind="catalogue" /> figures <DataTag kind="estimate" /> ranges and times. Ranked on range, charging speed and consumption only: price, size and availability in Israel are not part of the score.</p>
+    </section>
   );
 }

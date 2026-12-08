@@ -145,6 +145,39 @@ test('home charging studio, care, garage demo, dashboard and Volt AI work togeth
   await expect(page.getByLabel('Scenario comparison')).toContainText('A · ');
 });
 
+test('V2: quick start, dashboard cockpit, matcher, AI limits and connector filter', async ({ page }) => {
+  await offline(page);
+  await page.goto('/');
+  const qs = page.getByTestId('quick-start');
+  await expect(qs).toContainText('Choose your car to start');
+  await qs.getByLabel('My vehicle').selectOption('tesla-model-y-rwd-2022');
+  await expect(page.getByTestId('range-estimate')).toContainText('km');
+  await page.getByTestId('soc-slider').fill('30');
+  await expect(qs.getByRole('img', { name: 'Battery 30%' })).toBeVisible();
+  await page.getByTestId('cta-in-reach').click();
+  await expect(page).toHaveURL(/\/map\?soc=30/);
+  await expect(page.getByTestId('station-row').first()).toBeVisible();
+  await page.getByText('Filters').click();
+  await page.getByTestId('connector-filter').selectOption('type2');
+  await expect(page.getByTestId('station-row').first()).toContainText('AC test parking');
+  await expect(page.getByTestId('station-row').filter({ hasText: 'Fast test hub' })).toHaveCount(0);
+
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('data-legend')).toBeVisible();
+  const next = page.getByTestId('next-charger');
+  await expect(next).toContainText('Fast test hub');
+  await expect(next).toContainText('To 80 %');
+  await page.getByTestId('route-card').getByLabel('To').selectOption('eilat');
+  await expect(page.getByTestId('trip-verdict')).toContainText('charging stop');
+
+  await page.goto('/vehicles');
+  await expect(page.getByTestId('match')).toHaveCount(3);
+  await page.goto('/ai');
+  await expect(page.getByTestId('ai-limits')).toContainText('Not connected to your car');
+  await page.getByTestId('topics').getByRole('button', { name: 'Battery care' }).click();
+  await expect(page.getByTestId('chat')).toContainText('shade');
+});
+
 test('Volt AI answers the French questions locally', async ({ page }) => {
   await offline(page);
   await chooseCar(page);

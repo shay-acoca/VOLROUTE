@@ -4,43 +4,63 @@
 
 [![CI](https://github.com/shay-acoca/VOLROUTE/actions/workflows/ci.yml/badge.svg)](https://github.com/shay-acoca/VOLROUTE/actions/workflows/ci.yml)
 
-Une application web pour les conducteurs de voitures électriques en Israël : où recharger, si la voiture y arrivera, combien de temps cela prend et combien cela coûte.
+Une application web pour les conducteurs de voitures électriques en Israël : où recharger, si la voiture arrivera à destination, combien de temps cela prend et combien cela coûte.
 
-**Démo en ligne :** https://voltroute-ai-qnvj.onrender.com (site statique, toujours disponible)
+## Présentation
 
-## Pourquoi ce projet
-
-Les cartes de bornes listent des prises, pas des réponses. Je voulais un seul endroit qui part de la voiture et de son niveau de batterie, et qui dit quelles bornes sont vraiment accessibles et utiles, en montrant son raisonnement.
+Les cartes de bornes listent des prises, pas des réponses. VOLTROUTE AI part de votre voiture et de son niveau de batterie, et indique les stations réellement atteignables et utilisables, le temps d'une recharge à 80 % et si un trajet demande un arrêt. Chaque chiffre dit d'où il vient : votre saisie, le catalogue des véhicules, OpenStreetMap ou une estimation.
 
 ## Fonctionnalités principales
 
-- **Carte de recharge** d'Israël avec les bornes OpenStreetMap, regroupement, recherche et filtres, plus des liens Waze, Google Maps et Apple Plans. La carte s'incline en 3D, avec les bâtiments en relief.
-- **Find My Charger** : classe les bornes selon l'accessibilité (avec 10 % de réserve), la puissance utilisable, le temps et le coût jusqu'à 80 %, et explique chaque choix.
-- **Planificateur de trajet** : itinéraire routier, estimation de consommation (vitesse, température, climatisation, dénivelé), arrêts de recharge et courbe de batterie. Les hypothèses sont affichées.
-- **Studio de recharge à domicile** : neuf situations de stationnement, une puissance de borne recommandée, et un visualiseur qui place une borne sur votre propre photo, traitée dans le navigateur.
-- **Batterie et entretien** : conseils LFP et NMC, journal de recharge, et un guide des pièces qui sépare l'entretien courant du travail de professionnel. Aucune instruction haute tension.
-- **3D en temps réel** (three.js) : un modèle de voiture original tourne au scroll, puis devient transparent pour montrer la batterie, les moteurs et le refroidissement. Sur la page d'anatomie, on la fait tourner et on clique sur une pièce.
-- **Volt AI** : un assistant local, à base de règles, en anglais, français et hébreu.
-- Interface en anglais, hébreu, français, russe et arabe, de droite à gauche pour l'hébreu et l'arabe.
+- **Accueil** : choisissez votre voiture, réglez le niveau de batterie et voyez l'autonomie estimée sur une jauge, avec un accès direct au planificateur d'itinéraire et aux bornes à portée.
+- **Tableau de bord** : batterie et autonomie, prochaine borne compatible (distance, puissance, temps et coût jusqu'à 80 %), vérification rapide d'un trajet, dépenses et entretien. Chaque nombre porte une étiquette : *Your input*, *EV Database*, *OpenStreetMap*, *Estimate* ou *Simulation*.
+- **Carte des bornes** d'Israël à partir d'OpenStreetMap : recherche par ville, filtres de puissance, de connecteur et d'opérateur, compatibilité avec votre voiture, et liens vers Waze, Google Maps et Plans d'Apple. La carte peut s'incliner en 3D.
+- **Planificateur d'itinéraire** : trajet routier, consommation selon la vitesse, la température, la climatisation et le dénivelé, arrêts de recharge et courbe de batterie.
+- **Showroom** : 22 versions vérifiées sur EV Database, comparateur, et une recommandation qui classe les voitures selon votre distance quotidienne, vos longs trajets et la recharge à domicile, avec les raisons.
+- **Studio de recharge à domicile** : neuf situations de stationnement illustrées par des photos, la puissance de borne adaptée, et un aperçu sur votre propre photo, traitée dans le navigateur.
+- **Volt AI** : un assistant local à base de règles pour l'autonomie, la recharge, les trajets, l'entretien de la batterie, la consommation et la compatibilité. Il indique ce qu'il ne peut pas savoir.
+- **3D en temps réel** (three.js) : un modèle de voiture original qui tourne au défilement et devient transparent pour montrer la batterie et les moteurs.
+- Anglais, hébreu, français, russe et arabe, avec mise en page de droite à gauche.
 
 ## Technologies
 
-React 19, TypeScript, Vite, React Router, Tailwind CSS 4, three.js, MapLibre GL (tuiles OpenFreeMap), Vitest, Playwright, GitHub Actions. Hébergé sur un site statique Render gratuit.
+<p><img src="https://skillicons.dev/icons?i=ts,react,vite,tailwind,threejs,vitest,githubactions" alt="TypeScript, React, Vite, Tailwind CSS, Three.js, Vitest, GitHub Actions" height="40"></p>
+
+| Partie | Technologies |
+| --- | --- |
+| Application | React 19, TypeScript, Vite, React Router, Tailwind CSS 4 |
+| Carte et 3D | MapLibre GL avec les tuiles OpenFreeMap, three.js |
+| Données | Stations OpenStreetMap (mise à jour hebdomadaire), catalogue de véhicules vérifié sur EV Database, itinéraires OSRM |
+| Tests et hébergement | Vitest, Playwright, GitHub Actions, Render (site statique) |
 
 ## Fonctionnement
 
-- `src/lib` : des fonctions pures pour la compatibilité, l'accessibilité, le temps de charge, le coût et l'énergie du trajet. Elles sont testées et ne contiennent pas d'interface.
-- `src/data` : le catalogue de véhicules (22 versions, chacune vérifiée sur EV Database) et l'instantané des bornes.
-- `scripts/fetch-stations.mjs` : transforme les données OpenStreetMap en `public/data/stations.json`. Une GitHub Action hebdomadaire les rafraîchit, avec Overpass d'abord et Geofabrik en secours.
-- `src/three` : la voiture 3D, construite en code, et les images-clés de la caméra, testées comme fonctions pures.
-- Les données personnelles (garage, journal de recharge, favoris) restent dans le navigateur. Pas de compte, pas de clé d'API.
+1. **Votre voiture.** La voiture et son niveau de batterie sont enregistrés dans le navigateur (`src/lib/store.ts`). Il n'y a ni compte ni connexion au véhicule : le niveau est celui que vous réglez.
+2. **Les stations.** `scripts/fetch-stations.mjs` transforme les données OpenStreetMap en `public/data/stations.json` ; une GitHub Action les met à jour chaque semaine.
+3. **Le classement.** `findChargers` (`src/lib/core.ts`) vérifie la compatibilité des connecteurs et de la puissance de chaque station avec la voiture, estime la distance et la batterie à l'arrivée, garde une réserve de 10 %, puis classe selon le mode choisi et explique chaque choix.
+4. **Les estimations.** `estimateCharge` donne le temps et le coût jusqu'à 80 % ; `quickTrip` et `planTrip` estiment l'énergie d'un trajet ; `recommendVehicles` (`src/lib/insights.ts`) classe le catalogue en n'utilisant que ses propres chiffres.
+5. **L'affichage.** Les pages montrent ces résultats avec leur étiquette de source. Les prix ne sont affichés que s'ils sont renseignés dans OpenStreetMap ; sinon, les tarifs par défaut, modifiables, sont utilisés et signalés comme estimation. La disponibilité en direct n'est jamais présentée comme connue.
 
-## Lancer en local
+## Architecture
+
+```
+src/
+├── pages/        Home, Dashboard, MapPage, RoutePlanner, Vehicles, HomeCharging, Assistant, …
+├── components/   kit d'interface (jauge de batterie, étiquettes de source, photos), canvas 3D, schéma
+├── lib/          fonctions pures : compatibilité, portée, temps et coût de recharge, trajets, recommandations, règles de l'assistant
+├── data/         catalogue de véhicules, villes, bornes domestiques, photos sous licence avec crédits
+└── three/        la voiture 3D construite en code, images-clés de la caméra
+scripts/          extraction des stations depuis OpenStreetMap
+```
+
+Les calculs de `src/lib` ne contiennent aucun code d'interface : ils sont testés seuls.
+
+## Lancer le projet
 
 ```bash
 npm ci
 npm run dev          # http://localhost:5173
-npm run data         # facultatif : rafraîchit les bornes depuis OpenStreetMap
+npm run data         # facultatif : mettre à jour les stations depuis OpenStreetMap
 ```
 
 Aucune variable d'environnement n'est nécessaire.
@@ -49,22 +69,21 @@ Aucune variable d'environnement n'est nécessaire.
 
 ```bash
 npm run typecheck
-npm test             # tests unitaires (calculateurs, images-clés de la caméra 3D)
+npm test             # 36 tests unitaires : calculs, recommandations, vérification de trajet, images-clés 3D
 npm run build
-npm run test:e2e     # Playwright, émulation ordinateur et mobile
+npm run test:e2e     # 25 tests Playwright, ordinateur et émulation mobile
 ```
 
-La CI les lance tous à chaque push.
+La CI les lance tous à chaque push. Les tests de bout en bout vérifient aussi que chaque page tient sur un écran de téléphone sans défilement horizontal.
 
-## Limites connues
+## État du projet
 
-- La couverture dépend de ce qu'OpenStreetMap a cartographié : toutes les bornes d'Israël n'y sont pas. Les prix sont rarement connus, et la disponibilité en direct n'est jamais présentée comme connue.
-- Les chiffres des véhicules concernent les versions européennes. Les données de l'importateur israélien font foi.
-- L'application n'est pas reliée aux voitures : c'est vous qui saisissez le niveau de batterie.
-- La voiture 3D est un modèle générique original, pas une marque précise. L'application n'est liée à aucun constructeur ni réseau de recharge.
+**Application fonctionnelle, version 2, en ligne.** J'ai rédigé le cahier des charges, choisi les sources de données et vérifié les résultats ; des assistants de code IA ont aidé à écrire et tester une grande partie du code. Je relis chaque changement et je peux expliquer chaque partie.
 
-## Ma façon de travailler
+Limites connues : la couverture dépend de ce qui est cartographié dans OpenStreetMap, les prix sont rarement connus et la disponibilité jamais ; les chiffres des véhicules concernent les versions européennes ; la voiture 3D est un modèle générique original, pas une marque précise. L'application n'est affiliée à aucun constructeur ni réseau de recharge.
 
-J'ai écrit le cahier des charges, choisi les sources de données et vérifié les résultats. Des assistants de code IA (Claude) ont écrit et testé une grande partie du code. Je relis chaque changement et je peux expliquer chaque partie.
+## Démo en ligne
 
-Dépôt privé · © 2026 Shay Acoca, tous droits réservés. Données des bornes © contributeurs OpenStreetMap (ODbL).
+**https://voltroute-ai-qnvj.onrender.com** (site statique, toujours disponible)
+
+Dépôt privé · © 2026 Shay Acoca, tous droits réservés. Données des stations © contributeurs OpenStreetMap (ODbL). Les crédits photo sont listés sur la page Credits.

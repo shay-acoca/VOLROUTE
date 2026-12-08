@@ -68,22 +68,22 @@ export function App() {
             <img src="/icon.svg" alt="" width={28} height={28} />
             <span>VOLTROUTE<span className="text-electric"> AI</span></span>
           </Link>
-          <nav aria-label="Main" className="hidden flex-1 items-center justify-center gap-4 text-[13px] text-titanium xl:flex">
+          <nav aria-label="Main" className="hidden flex-1 items-center justify-center gap-4 text-[13px] text-titanium min-[1400px]:flex">
             {NAV.slice(1).map(([to, k]) => (
-              <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'text-ice' : 'hover:text-ice')}>{t(k)}</NavLink>
+              <NavLink key={to} to={to} className={({ isActive }) => `whitespace-nowrap ${isActive ? 'text-ice' : 'hover:text-ice'}`}>{t(k)}</NavLink>
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-2">
-            {v && <Link to="/garage" className="hidden max-w-48 truncate rounded-full border border-titanium/20 px-3 py-1.5 text-xs text-titanium md:block" title={t('myVehicle')}>{v.brand} {v.model}</Link>}
+            {v && <Link to="/garage" className="hidden max-w-48 truncate rounded-full border border-titanium/20 px-3 py-1.5 text-xs text-titanium md:max-[1399px]:block 2xl:block" title={t('myVehicle')}>{v.brand} {v.model}</Link>}
             <Link to="/map" className="btn btn-primary !min-h-9 whitespace-nowrap !px-3.5 text-xs" data-testid="find-charger">{t('findCharger')}</Link>
             <select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as typeof lang)} className="field !hidden !min-h-9 !w-auto !px-2 text-xs sm:!block">
               {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
             </select>
-            <button className="btn btn-ghost !min-h-9 !px-3 text-xs xl:hidden" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu((m) => !m)}>{t('more')}</button>
+            <button className="btn btn-ghost !min-h-9 !px-3 text-xs min-[1400px]:!hidden" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu((m) => !m)}>{t('more')}</button>
           </div>
         </div>
         {menu && (
-          <nav id="menu" aria-label="Main (menu)" className="mx-auto grid max-w-[1440px] grid-cols-2 gap-1 px-4 pb-4 sm:grid-cols-3 xl:hidden">
+          <nav id="menu" aria-label="Main (menu)" className="mx-auto grid max-w-[1440px] grid-cols-2 gap-1 px-4 pb-4 sm:grid-cols-3 min-[1400px]:hidden">
             {NAV.map(([to, k]) => <NavLink key={to} to={to} className="rounded-xl px-3 py-2.5 text-sm text-titanium hover:bg-carbon hover:text-ice">{t(k)}</NavLink>)}
             <div className="col-span-full flex gap-1 pt-2 sm:hidden" role="group" aria-label="Language (menu)">
               {LANGS.map((l) => <button key={l.id} onClick={() => setLang(l.id)} aria-pressed={lang === l.id} className={`flex-1 rounded-lg py-2 text-xs ${lang === l.id ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>{l.label}</button>)}

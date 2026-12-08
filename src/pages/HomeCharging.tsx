@@ -44,10 +44,17 @@ export default function HomeCharging() {
             <p className="mt-auto pt-4 text-xs text-titanium">Illustrative photograph. No installation shown here is technically validated.</p>
           </div>
         </div>
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-2" role="radiogroup" aria-label="Where you park">
-          {HOUSING.map((x) => (
-            <button key={x.id} role="radio" aria-checked={housing === x.id} onClick={() => setHousing(x.id)} className={`shrink-0 rounded-full px-4 py-2 text-sm ${housing === x.id ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>{x.title}</button>
-          ))}
+        <div className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2" role="radiogroup" aria-label="Where you park" data-testid="housing">
+          {HOUSING.map((x) => {
+            const p = HOUSING_PHOTOS[x.id];
+            const on = housing === x.id;
+            return (
+              <button key={x.id} role="radio" aria-checked={on} onClick={() => setHousing(x.id)} className={`group w-40 shrink-0 snap-start overflow-hidden rounded-2xl border text-start transition sm:w-44 ${on ? 'border-electric bg-electric/10' : 'border-titanium/10 bg-carbon hover:border-titanium/30'}`}>
+                <span className="block aspect-[4/3] overflow-hidden bg-obsidian">{p && <img src={p.src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />}</span>
+                <span className={`block px-3 py-2 text-sm ${on ? 'text-ice' : 'text-titanium'}`}>{x.title}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
