@@ -74,12 +74,12 @@ export function App() {
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-2">
-            {v && <Link to="/garage" className="hidden max-w-48 truncate rounded-full border border-titanium/20 px-3 py-1.5 text-xs text-titanium md:block min-[1400px]:hidden 2xl:block" title={t('myVehicle')}>{v.brand} {v.model}</Link>}
+            {v && <Link to="/garage" className="hidden max-w-48 truncate rounded-full border border-titanium/20 px-3 py-1.5 text-xs text-titanium md:max-[1399px]:block 2xl:block" title={t('myVehicle')}>{v.brand} {v.model}</Link>}
             <Link to="/map" className="btn btn-primary !min-h-9 whitespace-nowrap !px-3.5 text-xs" data-testid="find-charger">{t('findCharger')}</Link>
             <select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as typeof lang)} className="field !hidden !min-h-9 !w-auto !px-2 text-xs sm:!block">
               {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
             </select>
-            <button className="btn btn-ghost !min-h-9 !px-3 text-xs min-[1400px]:hidden" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu((m) => !m)}>{t('more')}</button>
+            <button className="btn btn-ghost !min-h-9 !px-3 text-xs min-[1400px]:!hidden" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu((m) => !m)}>{t('more')}</button>
           </div>
         </div>
         {menu && (
