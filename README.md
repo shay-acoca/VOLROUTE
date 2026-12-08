@@ -4,7 +4,7 @@
 
 An electric mobility platform for Israel: find a charger that really fits your car, plan electric trips, compare cars and home chargers, preview a charger on a photo of your home, and take care of the battery and the whole car.
 
-- **Live demo:** to be added after the first deployment
+- **Live demo:** https://voltroute-ai-qnvj.onrender.com (free Render static site)
 - **Stack:** React 19, TypeScript, Vite, Tailwind CSS 4, MapLibre GL, React Router, Vitest, Playwright. No backend: static site, personal data in the browser (localStorage).
 
 ## What it does
