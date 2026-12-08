@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// MapLibre 6 looks for its worker next to its own module at run time, which the bundle does not keep: ship the file and point to it.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useStations, operatorOf } from '../lib/stations';
 import type { Station } from '../lib/osm';
 import { compatibility, CONNECTOR_LABEL, estimateCharge, findChargers, haversineKm, navLinks, rangeKm, roadDistances, ROAD_FACTOR, type Candidate, type FinderMode, type LatLon, type Prices } from '../lib/core';
@@ -10,6 +12,8 @@ import { toggleFavorite, useStore } from '../lib/store';
 import { useT } from '../lib/i18n';
 import { CompatBadge, Note, VehicleSelect, setSoc, useVehicle, fmtMin } from '../components/ui';
 import type { Vehicle } from '../data/vehicles';
+
+maplibregl.setWorkerUrl(workerUrl);
 
 const STYLE = 'https://tiles.openfreemap.org/styles/dark';
 const COLORS: Record<string, string> = { compatible: '#39D98A', limited: '#3984FF', conditional: '#F5B14C', incompatible: '#FF5D5D', unknown: '#C3CBD4' };
@@ -267,7 +271,7 @@ function StationMap({ stations, vehicle, here, selected, onSelect }: { stations:
 
   return (
     <div className="panel relative h-[55vh] overflow-hidden lg:h-[52vh]">
-      <div ref={box} className="absolute inset-0" data-testid="map" />
+      <div ref={box} className="h-full w-full" data-testid="map" />
       {failed && <p className="absolute inset-x-3 top-3 rounded-xl bg-obsidian/90 p-3 text-sm text-amber" role="status">{failed}</p>}
     </div>
   );
