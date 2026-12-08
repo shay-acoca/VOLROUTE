@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@theme {
+  --color-obsidian: #080a0c;
+  --color-carbon: #15191e;
+  --color-titanium: #c3cbd4;
+  --color-electric: #3984ff;
+  --color-ice: #f4f7fa;
+  --color-energy: #39d98a;
+  --color-amber: #f5b14c;
+  --color-alert: #ff5d5d;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', Arial, sans-serif;
+}
+
+html { background: var(--color-obsidian); color: var(--color-ice); }
+body { min-height: 100svh; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-electric); outline-offset: 2px; }
+
+.panel { background: color-mix(in oklab, var(--color-carbon) 92%, transparent); border: 1px solid rgb(195 203 212 / 0.1); border-radius: 1.25rem; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; font-size: .875rem; font-weight: 600; transition: background .2s, color .2s, border-color .2s; }
+.btn-primary { background: var(--color-electric); color: white; }
+.btn-primary:hover { background: #5b9bff; }
+.btn-ghost { border: 1px solid rgb(195 203 212 / 0.25); color: var(--color-ice); }
+.btn-ghost:hover { border-color: var(--color-titanium); }
+.field { width: 100%; min-height: 44px; border-radius: .8rem; background: var(--color-obsidian); border: 1px solid rgb(195 203 212 / 0.18); padding: 0 .85rem; color: var(--color-ice); }
+.label { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: rgb(195 203 212 / 0.7); }
+.eyebrow { font-size: .72rem; letter-spacing: .32em; text-transform: uppercase; color: var(--color-electric); }
+.metal { background: linear-gradient(180deg, #f4f7fa 0%, #c3cbd4 55%, #7d8794 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.energy-line { stroke-dasharray: 6 10; animation: flow 1.6s linear infinite; }
+.energy-line.reverse { animation-direction: reverse; }
+@keyframes flow { to { stroke-dashoffset: -32; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+.maplibregl-popup-content { background: var(--color-carbon); color: var(--color-ice); border-radius: 12px; }
+@keyframes load { from { transform: scaleX(0); } to { transform: scaleX(1); } }

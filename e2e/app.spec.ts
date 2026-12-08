@@ -1,0 +1,180 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Fictional test stations (fixtures only): a few around Tel Aviv and a corridor Jerusalem → Eilat.
+const JLM = { lat: 31.7683, lon: 35.2137 };
+const EILAT = { lat: 29.5577, lon: 34.9519 };
+const corridor = [0.25, 0.45, 0.6, 0.75].map((f, i) => ({ id: `n9${i}`, name: `Route test station ${i + 1}`, lat: JLM.lat + (EILAT.lat - JLM.lat) * f, lon: JLM.lon + (EILAT.lon - JLM.lon) * f, sockets: [{ type: 'ccs2', count: 2, kw: 120 }] }));
+const STATIONS = {
+  source: 'Test fixture', licence: 'test', fetchedAt: '2026-12-08T00:00:00Z', count: 7,
+  stations: [
+    { id: 'n1', name: 'Fast test hub', operator: 'Test Op', lat: 32.09, lon: 34.79, sockets: [{ type: 'ccs2', count: 4, kw: 150 }], pricePerKwh: 2.1, priceText: '2.1 ILS/kWh' },
+    { id: 'n2', name: 'AC test parking', operator: 'Other Op', lat: 32.086, lon: 34.782, sockets: [{ type: 'type2', count: 2, kw: 22 }] },
+    { id: 'n3', name: 'CHAdeMO only test', lat: 32.0855, lon: 34.7819, sockets: [{ type: 'chademo', count: 1, kw: 50 }] },
+    ...corridor,
+  ],
+};
+
+async function offline(page: Page, withStations = true) {
+  await page.route(/openfreemap|project-osrm|photon|overpass|mail\.ru|private\.coffee/, (r) => r.abort());
+  await page.route('**/data/stations.json', (r) => (withStations ? r.fulfill({ json: STATIONS }) : r.fulfill({ status: 404, body: 'not found', contentType: 'text/plain' })));
+  await page.route('**/video/intro.mp4', (r) => r.fulfill({ status: 404, body: '' }));
+  // Photos come from Wikimedia Commons and Unsplash: not needed for behaviour tests.
+  await page.route(/upload\.wikimedia\.org|images\.unsplash\.com/, (r) => r.abort());
+  await page.addInitScript(() => sessionStorage.setItem('voltroute:intro', '1'));
+}
+
+async function chooseCar(page: Page, id = 'tesla-model-y-rwd-2022') {
+  await page.goto('/vehicles');
+  await page.locator('[data-testid="vehicle-card"]').filter({ has: page.locator(`a[href="/vehicles/${id}"]`) }).getByRole('button', { name: 'Set as my vehicle' }).click();
+}
+
+test('intro loader can be skipped and is shown only once per visit', async ({ page }) => {
+  await page.route(/openfreemap|project-osrm|photon|overpass|wikimedia|unsplash/, (r) => r.abort());
+  await page.goto('/');
+  await page.getByTestId('intro').click();
+  await expect(page.getByTestId('intro')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('intro')).toHaveCount(0);
+});
+
+test('home opens the map straight away, no film required', async ({ page }) => {
+  await offline(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('VOLTROUTE AI');
+  await expect(page.getByRole('link', { name: 'Explore Electric Vehicles' })).toBeVisible();
+  await page.getByTestId('cta-stations').click();
+  await expect(page).toHaveURL(/\/map$/);
+  await expect(page.getByTestId('station-row').first()).toBeVisible();
+});
+
+test('charging map ranks compatible stations, explains them and never lists an incompatible one', async ({ page }) => {
+  await offline(page);
+  await chooseCar(page);
+  await page.goto('/map');
+  const rows = page.getByTestId('station-row');
+  await expect(rows.first()).toBeVisible();
+  await expect(page.getByText('CHAdeMO only test')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Fastest compatible' }).click();
+  await expect(rows.first()).toContainText('Fast test hub');
+  await expect(rows.first()).toContainText('kW');
+  await expect(rows.first()).toContainText('%');
+  await page.getByRole('tab', { name: 'Lowest known price' }).click();
+  await expect(rows).toHaveCount(1);
+  await rows.first().click();
+  const card = page.getByTestId('station-card');
+  await expect(card).toContainText('CCS2 fast charging matches this car');
+  await expect(card.getByRole('link', { name: /Waze/ })).toHaveAttribute('href', /waze\.com\/ul\?ll=32\.09,34\.79/);
+  await expect(card).toContainText('Availability unknown');
+  await expect(card).toContainText('OpenStreetMap');
+  await card.getByRole('button', { name: /Favorite/ }).click();
+  await expect(card.getByRole('button', { name: /Favorite/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('tiles could not be loaded').or(page.getByText('needs WebGL'))).toBeVisible();
+});
+
+test('network failure shows a clear error with retry, not a blank page', async ({ page }) => {
+  await offline(page, false);
+  await page.goto('/map');
+  await expect(page.getByRole('alert')).toContainText('could not be loaded');
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+});
+
+test('vehicle catalogue compares versions and sets my vehicle', async ({ page }) => {
+  await offline(page);
+  await page.goto('/vehicles');
+  const cards = page.getByTestId('vehicle-card');
+  await cards.nth(0).getByText('Compare').click();
+  await cards.nth(4).getByText('Compare').click();
+  await expect(page.getByRole('region', { name: 'Vehicle comparison' })).toContainText('Usable battery');
+  await cards.nth(0).getByRole('button', { name: 'Set as my vehicle' }).click();
+  await expect(page.getByRole('link', { name: 'Tesla Model Y' }).first()).toBeVisible();
+});
+
+test('route planner Jerusalem → Eilat gives stops and an honest estimate', async ({ page }) => {
+  await offline(page);
+  await chooseCar(page);
+  await page.goto('/route?from=jerusalem&to=eilat');
+  await page.getByTestId('plan-trip').click();
+  const r = page.getByTestId('plan-result');
+  await expect(r).toContainText('straight-line estimate');
+  await expect(r).toContainText('Stop 1: Route test station');
+  await expect(r).toContainText('Altitude change -770 m');
+  await expect(r.getByRole('img', { name: /Battery level along the trip/ })).toBeVisible();
+});
+
+test('home charging studio, care, garage demo, dashboard and Volt AI work together', async ({ page }) => {
+  await offline(page);
+  await page.goto('/garage');
+  await page.getByTestId('load-demo').click();
+  await expect(page.getByRole('status').first()).toContainText('Demo data');
+  await page.goto('/home-charging');
+  await expect(page.getByTestId('home-advice')).toContainText('is enough for you');
+  await page.getByRole('radio', { name: 'Modern villa' }).click();
+  await page.getByLabel(/Compare Wallbox/).check();
+  await page.getByLabel(/Compare Tesla/).check();
+  await expect(page.getByRole('region', { name: 'Charger comparison' })).toBeVisible();
+  await page.goto('/care');
+  await expect(page.getByTestId('care-item')).toHaveCount(14);
+  await expect(page.getByText('Due now').first()).toBeVisible();
+  await page.getByTestId('part-tyres').click();
+  await expect(page.getByTestId('care-item')).toHaveCount(2);
+  await expect(page.getByText('Routine care').first()).toBeVisible();
+  await page.goto('/dashboard');
+  await expect(page.getByText('Spent this month')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Bar chart of recent charges' })).toBeVisible();
+  await page.goto('/ai');
+  await page.getByTestId('ask-input').fill('How do I protect my battery in summer?');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByTestId('chat')).toContainText('shade');
+  await page.goto('/battery');
+  await expect(page.getByText('SOH').first()).toBeVisible();
+  await expect(page.getByText('Not available').first()).toBeVisible();
+  await expect(page.getByText('Energy charged')).toBeVisible();
+  await page.getByTestId('save-scenario').click();
+  await expect(page.getByLabel('Scenario comparison')).toContainText('A · ');
+});
+
+test('Volt AI answers the French questions locally', async ({ page }) => {
+  await offline(page);
+  await chooseCar(page);
+  await page.goto('/ai');
+  await page.getByTestId('ask-input').fill('Puis-je atteindre Eilat ?');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByTestId('chat')).toContainText('Eilat');
+  await expect(page.getByTestId('chat').getByRole('link', { name: /Route Planner/ })).toHaveAttribute('href', '/route?from=jerusalem&to=eilat');
+});
+
+test('recruiter demo tour walks through the 8 steps', async ({ page }) => {
+  await offline(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /Demo tour/ }).first().click();
+  const tour = page.getByTestId('demo-tour');
+  await expect(tour).toContainText('1/8');
+  for (let i = 2; i <= 8; i++) {
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await expect(tour).toContainText(`${i}/8`);
+  }
+  await expect(page).toHaveURL(/dashboard/);
+});
+
+test('Hebrew and Arabic switch the layout to right-to-left', async ({ page }) => {
+  await offline(page);
+  await page.goto('/');
+  await page.getByLabel('Language').selectOption('he');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByTestId('find-charger')).toHaveText('מצא עמדת טעינה');
+  await page.getByLabel('Language').selectOption('ar');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await page.getByLabel('Language').selectOption('en');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+});
+
+for (const path of ['/', '/map', '/vehicles', '/route', '/home-charging', '/home-charging/visualizer', '/battery', '/care', '/ai', '/garage', '/dashboard', '/anatomy', '/credits']) {
+  test(`${path} fits a phone screen @mobile`, async ({ page }) => {
+    await offline(page);
+    await page.goto(path);
+    await expect(page.locator('main')).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+    await expect(page.getByRole('navigation', { name: 'Main (mobile)' })).toBeVisible();
+  });
+}

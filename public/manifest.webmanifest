@@ -1,0 +1,1 @@
+{ "name": "VOLTROUTE AI", "short_name": "VoltRoute", "start_url": "/map", "display": "standalone", "background_color": "#080A0C", "theme_color": "#080A0C", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
