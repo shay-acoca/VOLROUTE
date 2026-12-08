@@ -1,0 +1,31 @@
+name: Before/after screenshots
+
+# Temporary: captures the live site (before) and this branch (after) for review.
+on:
+  push:
+    branches: [feat/v2-premium]
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Before (live site)
+        run: node scripts/compare-shots.mjs https://voltroute-ai-qnvj.onrender.com shots/before
+      - name: After (this branch)
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          sleep 3
+          node scripts/compare-shots.mjs http://localhost:4173 shots/after
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
+          retention-days: 7
