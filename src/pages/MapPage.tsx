@@ -34,6 +34,7 @@ export default function MapPage() {
   const [dcOnly, setDcOnly] = useState(false);
   const [minKw, setMinKw] = useState(0);
   const [operator, setOperator] = useState('');
+  const [connector, setConnector] = useState('');
   const [favOnly, setFavOnly] = useState(false);
   const [selected, setSelected] = useState<string | undefined>(params.get('station') ?? undefined);
   const [compare, setCompare] = useState<string[]>([]);
@@ -49,13 +50,14 @@ export default function MapPage() {
     return all.filter((s) => {
       if (favOnly && !favorites.includes(s.id)) return false;
       if (operator && operatorOf(s) !== operator) return false;
+      if (connector && !s.sockets.some((x) => x.type === connector || (connector === 'type2' && x.type === 'type2_cable'))) return false;
       const maxKw = Math.max(0, ...s.sockets.map((x) => x.kw ?? 0));
       if (minKw && maxKw < minKw) return false;
       if (dcOnly && !s.sockets.some((x) => x.type === 'ccs2' || x.type === 'chademo' || x.type === 'tesla')) return false;
       if (q && !CITIES.some((c) => c.en.toLowerCase() === q || c.he === q) && !`${s.name} ${s.operator ?? ''} ${s.network ?? ''} ${s.address ?? ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [all, query, favOnly, favorites, operator, minKw, dcOnly]);
+  }, [all, query, favOnly, favorites, operator, connector, minKw, dcOnly]);
 
   const results: Candidate[] = useMemo(() => {
     if (!vehicle) {
@@ -149,6 +151,9 @@ export default function MapPage() {
           <label className="flex items-center gap-2"><input type="checkbox" checked={dcOnly} onChange={(e) => setDcOnly(e.target.checked)} /> DC fast only</label>
           <label className="flex items-center gap-2">Min power
             <select className="field !min-h-9 !w-auto" value={minKw} onChange={(e) => setMinKw(Number(e.target.value))}>{[0, 22, 50, 100, 150].map((k) => <option key={k} value={k}>{k ? `${k} kW` : 'Any'}</option>)}</select>
+          </label>
+          <label className="flex items-center gap-2">Connector
+            <select className="field !min-h-9 !w-auto" value={connector} onChange={(e) => setConnector(e.target.value)} data-testid="connector-filter"><option value="">Any</option><option value="ccs2">CCS2</option><option value="type2">Type 2</option><option value="chademo">CHAdeMO</option><option value="tesla">Tesla</option></select>
           </label>
           <label className="flex items-center gap-2">Operator
             <select className="field !min-h-9 !w-auto max-w-56" value={operator} onChange={(e) => setOperator(e.target.value)}><option value="">All</option>{operators.map((o) => <option key={o}>{o}</option>)}</select>

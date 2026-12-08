@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useT } from '../lib/i18n';
-import { PHOTOS, type Photo } from '../data/media';
+import { HOUSING_PHOTOS, PHOTOS, type Photo } from '../data/media';
+import { rangeKm } from '../lib/core';
+import { wltpKwh100 } from '../data/vehicles';
+import { BatteryGauge, DataTag, PhotoFrame, VehicleSelect, setSoc, useVehicle } from '../components/ui';
 import { EvSchematic } from '../components/EvSchematic';
 import { startDemo } from '../components/DemoTour';
 import { Ev3D, reducedMotion, webglAvailable } from '../components/Ev3D';
@@ -58,16 +61,19 @@ export function Home() {
           <p className="eyebrow">{t('heroTitle')}</p>
           <h1 className="mt-4 text-5xl font-semibold tracking-[0.12em] sm:text-7xl lg:text-8xl"><span className="metal">VOLTROUTE AI</span></h1>
           <p className="mt-5 max-w-2xl text-lg text-titanium">{t('slogan')}</p>
+          <p className="mt-2 max-w-xl text-sm text-titanium/80">Chargers your car can really use, trips planned across Israel, and the time and cost before you leave.</p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Link to="/map" className="btn btn-primary" data-testid="cta-stations">{t('findMyCharger')}</Link>
             <Link to="/vehicles" className="btn btn-ghost bg-obsidian/40 backdrop-blur">{t('exploreEV')}</Link>
-            <Link to="/battery" className="btn btn-ghost bg-obsidian/40 backdrop-blur">{t('discoverBattery')}</Link>
+            <Link to="/route" className="btn btn-ghost bg-obsidian/40 backdrop-blur" data-testid="cta-route">{t('route')}</Link>
           </div>
           <button onClick={startDemo} className="mt-5 text-xs text-titanium underline-offset-4 hover:text-ice hover:underline">{t('demoTour')} · 8 steps →</button>
           <p className="mt-8 text-[10px] text-titanium/70">Photo: {PHOTOS.hero.credit} · {PHOTOS.hero.licence}</p>
         </div>
       </section>
 
+      <QuickStart />
+      <Services />
       <CarStage paused={intro} />
 
       <section aria-label="Beneath the surface" className="mx-auto max-w-[1440px] px-4 py-24 sm:px-6">
@@ -205,6 +211,82 @@ function Showcase() {
           <div key={v.eyebrow} ref={(el) => { steps.current[k] = el; }} data-i={k} className="flex h-[85svh] items-end justify-end pb-24">
             <p className="panel max-w-xs p-4 text-sm text-titanium backdrop-blur">{v.text}</p>
           </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** The bridge from the presentation to the app: your car, its battery and the range it gives, then where to go next. */
+function QuickStart() {
+  const { vehicle, soc, carUid } = useVehicle();
+  const [level, setLevel] = useState(soc);
+  useEffect(() => setLevel(soc), [soc]);
+  const range = vehicle ? rangeKm(vehicle, level) : undefined;
+  return (
+    <section aria-label="Your car, right now" data-testid="quick-start" className="relative z-10 mx-auto -mt-8 max-w-[1440px] px-4 sm:px-6">
+      <div className="panel panel-lift grid gap-8 p-6 sm:p-8 lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-12">
+        <div className="mx-auto">
+          <BatteryGauge soc={level}>
+            <p className="mt-1 text-sm text-titanium" data-testid="range-estimate">{range !== undefined ? `≈ ${range} km` : '— km'}</p>
+          </BatteryGauge>
+        </div>
+        <div className="min-w-0 space-y-4">
+          <div>
+            <p className="eyebrow">Your car, right now</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{vehicle ? `${vehicle.brand} ${vehicle.model}` : 'Choose your car to start'}</h2>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <VehicleSelect />
+            <label className="block">
+              <span className="label">Battery now: {level}%</span>
+              <input type="range" min={1} max={100} value={level} onChange={(e) => { const n = Number(e.target.value); setLevel(n); setSoc(carUid, n); }} className="mt-3 w-full accent-electric" aria-label="Battery level" data-testid="soc-slider" />
+            </label>
+          </div>
+          {vehicle && (
+            <p className="text-sm text-titanium">
+              {vehicle.batteryKwh} kWh usable · {wltpKwh100(vehicle)} kWh/100 km · DC up to {vehicle.dcKw} kW, 10→80 % in {vehicle.dc1080Min} min
+            </p>
+          )}
+          <p className="flex flex-wrap items-center gap-2 text-xs text-titanium">
+            <DataTag kind="input" /> battery level <DataTag kind="catalogue" /> car figures <DataTag kind="estimate" /> range from WLTP
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
+          <Link to="/route" className="btn btn-primary">Plan a route</Link>
+          <Link to={`/map?soc=${level}`} className="btn btn-ghost" data-testid="cta-in-reach">Chargers in reach</Link>
+          <Link to="/dashboard" className="btn btn-ghost">My dashboard</Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const SERVICES: { to: string; eyebrow: string; title: string; text: string; photo?: Photo }[] = [
+  { to: '/map', eyebrow: 'Charge', title: 'Charging map', text: 'Stations mapped on OpenStreetMap, ranked for your car: reach, power, time and cost to 80 %.', photo: PHOTOS.charging },
+  { to: '/route', eyebrow: 'Drive', title: 'Route planner', text: 'Road route, consumption with speed, heat and climbs, and charging stops only when you need them.', photo: PHOTOS.israelRoad },
+  { to: '/home-charging', eyebrow: 'Home', title: 'Home charging', text: 'Nine parking situations, the charger power that fits, and a preview on your own photo.', photo: HOUSING_PHOTOS.garage },
+  { to: '/battery', eyebrow: 'Care', title: 'Battery & care', text: 'LFP or NMC guidance, a charging log and maintenance reminders, without high-voltage instructions.' },
+];
+
+function Services() {
+  return (
+    <section aria-label="What VOLTROUTE AI does" className="mx-auto max-w-[1440px] px-4 pb-8 pt-20 sm:px-6 lg:pt-28">
+      <p className="eyebrow">What it does</p>
+      <h2 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight sm:text-5xl">One app for the questions an electric car raises.</h2>
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {SERVICES.map((s) => (
+          <Link key={s.to} to={s.to} className="group panel overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:border-titanium/25">
+            <div className="relative aspect-[4/3] overflow-hidden bg-obsidian">
+              {s.photo ? <PhotoFrame photo={s.photo} className="h-full transition duration-700 group-hover:scale-[1.04]" /> : <div className="grid h-full place-items-center p-4"><EvSchematic soc={72} flow="charge" /></div>}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-carbon via-transparent to-transparent" />
+            </div>
+            <div className="p-5">
+              <p className="label">{s.eyebrow}</p>
+              <p className="mt-1 text-lg font-semibold">{s.title} <span className="text-electric transition group-hover:ms-1">→</span></p>
+              <p className="mt-2 text-sm text-titanium">{s.text}</p>
+            </div>
+          </Link>
         ))}
       </div>
     </section>
