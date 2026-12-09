@@ -8,6 +8,10 @@
 
 אפליקציית ווב לנהגי רכבים חשמליים בישראל: איפה לטעון, האם הרכב יגיע ליעד, כמה זמן זה לוקח וכמה זה עולה.
 
+<a href="https://voltroute-ai-qnvj.onrender.com"><img src="public/film/01-intro.webp" alt="קונספט VOLTROUTE GT בסצנת הפתיחה של הסרט, מרונדר בזמן אמת עם three.js" width="100%"></a>
+
+**[הדגמה חיה ← voltroute-ai-qnvj.onrender.com](https://voltroute-ai-qnvj.onrender.com)** · אתר סטטי, זמין תמיד, בלי חשבון
+
 ## סקירה
 
 מפות עמדות טעינה מציגות שקעים, לא תשובות. VOLTROUTE AI מתחילה מהרכב שלכם ומרמת הסוללה, ואומרת לאילו עמדות אפשר באמת להגיע ולהשתמש, כמה זמן לוקחת טעינה עד 80%, והאם נסיעה דורשת עצירה. כל מספר אומר מאיפה הוא מגיע: מה שהזנתם, קטלוג הרכבים, OpenStreetMap או הערכה.
@@ -51,6 +55,13 @@
 5. **תצוגה.** הדפים מציגים את התוצאות עם תגית המקור. מחירים מוצגים רק אם הם ממופים ב-OpenStreetMap; אחרת משתמשים בתעריפי ברירת המחדל, שאפשר לערוך, ומסמנים אותם כהערכה. זמינות בזמן אמת אף פעם לא מוצגת כידועה.
 
 ## הסרט (דף הבית)
+
+| שיקוף | תצוגה מפורקת | סוללה | טעינה |
+| :---: | :---: | :---: | :---: |
+| <img src="public/film/03-xray.webp" alt="שיקוף" width="200"> | <img src="public/film/04-explode.webp" alt="תצוגה מפורקת" width="200"> | <img src="public/film/05-battery.webp" alt="תאי הסוללה" width="200"> | <img src="public/film/09-powerup.webp" alt="טעינה" width="200"> |
+
+<sub>תמונות שרונדרו מהסרט החי על ידי <code>scripts/capture-film.mjs</code>; האתר מציג אותן בזמן טעינת התלת-ממד או כשאין WebGL.</sub>
+
 
 דף הבית נפתח בסרט של עשר סצנות שהגלילה מניעה, פריים אחר פריים, קדימה ואחורה: **The future is electric ← Designed to perform ← Beyond the surface ← Engineered from within ← The heart of electric power ← Reassembly ← Electric motion ← Intelligent routing ← Power up ← Never stop moving**, ומשם ללוח הבקרה ולשאר האפליקציה.
 

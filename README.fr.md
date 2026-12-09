@@ -6,6 +6,10 @@
 
 Une application web pour les conducteurs de voitures électriques en Israël : où recharger, si la voiture arrivera à destination, combien de temps cela prend et combien cela coûte.
 
+<a href="https://voltroute-ai-qnvj.onrender.com"><img src="public/film/01-intro.webp" alt="Le concept VOLTROUTE GT dans la scène d'ouverture du film, rendu en temps réel avec three.js" width="100%"></a>
+
+**[Démo en ligne → voltroute-ai-qnvj.onrender.com](https://voltroute-ai-qnvj.onrender.com)** · site statique, toujours actif, sans compte
+
 ## Présentation
 
 Les cartes de bornes listent des prises, pas des réponses. VOLTROUTE AI part de votre voiture et de son niveau de batterie, et indique les stations réellement atteignables et utilisables, le temps d'une recharge à 80 % et si un trajet demande un arrêt. Chaque chiffre dit d'où il vient : votre saisie, le catalogue des véhicules, OpenStreetMap ou une estimation.
@@ -45,6 +49,13 @@ Les cartes de bornes listent des prises, pas des réponses. VOLTROUTE AI part de
 5. **L'affichage.** Les pages montrent ces résultats avec leur étiquette de source. Les prix ne sont affichés que s'ils sont renseignés dans OpenStreetMap ; sinon, les tarifs par défaut, modifiables, sont utilisés et signalés comme estimation. La disponibilité en direct n'est jamais présentée comme connue.
 
 ## Le film (page d'accueil)
+
+| Rayons X | Vue éclatée | Batterie | Recharge |
+| :---: | :---: | :---: | :---: |
+| <img src="public/film/03-xray.webp" alt="X-ray scene" width="200"> | <img src="public/film/04-explode.webp" alt="Exploded view" width="200"> | <img src="public/film/05-battery.webp" alt="Battery cells" width="200"> | <img src="public/film/09-powerup.webp" alt="Charging scene" width="200"> |
+
+<sub>Images rendues à partir du film en ligne par <code>scripts/capture-film.mjs</code> ; le site les affiche pendant le chargement de la 3D ou sans WebGL.</sub>
+
 
 La page d'accueil s'ouvre sur un film en dix scènes piloté par le défilement, image par image, dans les deux sens : **The future is electric → Designed to perform → Beyond the surface → Engineered from within → The heart of electric power → Reassembly → Electric motion → Intelligent routing → Power up → Never stop moving**, jusqu'au tableau de bord et au reste de l'application.
 

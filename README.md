@@ -6,6 +6,10 @@
 
 A web app for electric-car drivers in Israel: where to charge, whether the car will get there, how long it takes and what it costs.
 
+<a href="https://voltroute-ai-qnvj.onrender.com"><img src="public/film/01-intro.webp" alt="The VOLTROUTE GT concept in the opening scene of the film, rendered in real time with three.js" width="100%"></a>
+
+**[Live demo → voltroute-ai-qnvj.onrender.com](https://voltroute-ai-qnvj.onrender.com)** · static site, always on, no account
+
 ## Overview
 
 Charger maps list sockets, not answers. VOLTROUTE AI starts from your car and its battery level and tells you which stations you can actually reach and use, how long a charge to 80 % takes, and whether a trip needs a stop. Every figure says where it comes from: your input, the vehicle catalogue, OpenStreetMap, or an estimate.
@@ -45,6 +49,13 @@ Charger maps list sockets, not answers. VOLTROUTE AI starts from your car and it
 5. **Display.** The pages show these results with their source tag. Prices are shown only when mapped on OpenStreetMap; otherwise the default tariffs you can edit are used and labelled as an estimate. Live availability is never shown as known.
 
 ## The film (home page)
+
+| X-ray | Exploded view | Battery pack | Charging |
+| :---: | :---: | :---: | :---: |
+| <img src="public/film/03-xray.webp" alt="X-ray scene" width="200"> | <img src="public/film/04-explode.webp" alt="Exploded view" width="200"> | <img src="public/film/05-battery.webp" alt="Battery cells" width="200"> | <img src="public/film/09-powerup.webp" alt="Charging scene" width="200"> |
+
+<sub>Stills rendered from the live film by <code>scripts/capture-film.mjs</code>; the site shows them while the 3D loads or when WebGL is unavailable.</sub>
+
 
 The home page opens with a ten-scene film that the scroll drives, frame by frame, forwards and backwards: **The future is electric → Designed to perform → Beyond the surface → Engineered from within → The heart of electric power → Reassembly → Electric motion → Intelligent routing → Power up → Never stop moving**, ending on the dashboard and the rest of the app.
 
