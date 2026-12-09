@@ -90,6 +90,7 @@ npm run dev          # http://localhost:5173
 npm run data         # optional: refresh the stations from OpenStreetMap
 npm run model        # optional: rebuild public/models/voltroute-gt.glb from the Khronos source
 npm run stills       # optional: re-render the film stills (needs `vite preview` running)
+npm run trailer      # optional: render a short trailer of the film frame by frame (needs FFmpeg)
 ```
 
 <div dir="rtl">
