@@ -5,7 +5,7 @@ const launchOptions = { executablePath: process.env.CHROME_PATH || undefined, ar
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 45_000,
+  timeout: 60_000,
   workers: 1,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: { baseURL: 'http://localhost:4317', launchOptions },

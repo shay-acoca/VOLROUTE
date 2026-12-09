@@ -42,9 +42,42 @@ test('home opens the map straight away, no film required', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('VOLTROUTE AI');
   await expect(page.getByRole('link', { name: 'Explore Electric Vehicles' })).toBeVisible();
-  await page.getByTestId('cta-stations').click();
+  await page.getByTestId('find-charger').click();
   await expect(page).toHaveURL(/\/map$/);
-  await expect(page.getByTestId('station-row').first()).toBeVisible();
+  await expect(page.getByTestId('station-row').first()).toBeVisible({ timeout: 15_000 });
+});
+
+test('film: skip, lite mode, and the last scene leads into the app', async ({ page }) => {
+  await offline(page);
+  await page.goto('/');
+  await expect(page.getByTestId('ev3d')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  await expect(page.getByTestId('film-attribution')).toContainText('CC BY 4.0');
+  const lite = page.getByTestId('lite-toggle');
+  const before = await lite.getAttribute('aria-pressed');
+  await lite.click();
+  await expect(lite).toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true');
+  await lite.click();
+  await expect(lite).toHaveAttribute('aria-pressed', before ?? 'false');
+  // the end of the film: the dashboard call to action
+  await page.evaluate(() => {
+    const el = document.getElementById('film')!;
+    window.scrollTo(0, el.offsetTop + el.offsetHeight - innerHeight - 2);
+  });
+  const cta = page.getByTestId('cta-explore');
+  await expect(cta).toBeVisible({ timeout: 10_000 });
+  await expect(cta).toHaveAttribute('href', '/dashboard');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByTestId('skip-film').click();
+  await expect(page.getByTestId('quick-start')).toBeInViewport({ timeout: 10_000 });
+});
+
+test('film: with reduced motion the film shows stills instead of 3D', async ({ page }) => {
+  await offline(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.getByTestId('film-stills')).toBeAttached();
+  await expect(page.getByTestId('ev3d')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('VOLTROUTE AI');
 });
 
 test('charging map ranks compatible stations, explains them and never lists an incompatible one', async ({ page }) => {
@@ -75,7 +108,7 @@ test('3D: the home tour renders the car and each anatomy system can be opened', 
   await offline(page);
   await page.goto('/');
   await expect(page.getByTestId('ev3d')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
-  await expect(page.getByText('Original 3D model, not a specific car')).toBeAttached();
+  await expect(page.getByTestId('film-attribution')).toContainText('Eric Chadwick');
   await page.goto('/anatomy');
   await expect(page.getByTestId('ev3d')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
   await page.getByTestId('part-motor').click();
@@ -156,7 +189,8 @@ test('V2: quick start, dashboard cockpit, matcher, AI limits and connector filte
   await expect(qs.getByRole('img', { name: 'Battery 30%' })).toBeVisible();
   await page.getByTestId('cta-in-reach').click();
   await expect(page).toHaveURL(/\/map\?soc=30/);
-  await expect(page.getByTestId('station-row').first()).toBeVisible();
+  // software WebGL in CI: leaving the home film can take a moment
+  await expect(page.getByTestId('station-row').first()).toBeVisible({ timeout: 15_000 });
   await page.getByText('Filters').click();
   await page.getByTestId('connector-filter').selectOption('type2');
   await expect(page.getByTestId('station-row').first()).toContainText('AC test parking');
