@@ -78,8 +78,13 @@ test('film: sound switch, and the launch demo after the film answers a press and
   await expect(sound).toHaveAttribute('aria-pressed', 'false');
   await sound.click();
   await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  // the volume appears while the sound is on, and both are kept in this browser
+  const volume = page.getByTestId('sound-volume');
+  await volume.fill('40');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('voltroute:sound') ?? '{}'))).toEqual({ on: true, volume: 0.4 });
   await sound.click();
   await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await expect(volume).toHaveCount(0);
   const hold = page.getByTestId('launch-hold');
   await hold.scrollIntoViewIfNeeded();
   const box = (await hold.boundingBox())!;
@@ -87,8 +92,11 @@ test('film: sound switch, and the launch demo after the film answers a press and
   await page.mouse.down();
   await expect(hold).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => Number(await page.getByTestId('launch').locator('svg + div span').first().textContent()), { timeout: 8000 }).toBeGreaterThan(20);
+  await expect(page.getByTestId('launch-power')).toHaveText(/^\+\d+ kW$/);
   await page.mouse.up();
   await expect(hold).toHaveAttribute('aria-pressed', 'false');
+  // letting go brakes: the motors recover energy (negative power) until the car stops
+  await expect(page.getByTestId('launch-power')).toHaveAttribute('data-regen', '1');
 });
 
 test('film: with reduced motion the film shows stills instead of 3D', async ({ page }) => {
