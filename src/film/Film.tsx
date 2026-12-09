@@ -156,7 +156,7 @@ export function Film({ start = true }: { start?: boolean }) {
       }
       for (const cb of listeners.current) cb(p, s);
       // the air rushes a little louder while the page moves
-      filmSound.update(s, Math.abs(p - soundP) * 60);
+      filmSound.update(s, Math.abs(p - soundP) * 60, p >= soundP);
       soundP = p;
       if (Math.abs(p - lastP) > 1e-5 || anchors) {
         for (const o of overlay.current) {
@@ -516,7 +516,7 @@ export function Film({ start = true }: { start?: boolean }) {
 
         {/* controls */}
         <div className="pointer-events-auto absolute end-4 top-20 flex items-center gap-2 lg:end-10">
-          <SoundChip label={c.sound} title={c.soundLabel} />
+          <SoundChip label={c.sound} title={c.soundLabel} volumeLabel={c.volume} />
           {use3d && <button type="button" onClick={toggleLite} aria-pressed={lite} className={`film-chip ${lite ? 'film-chip--on' : ''}`} data-testid="lite-toggle">{c.lite}</button>}
           <button type="button" onClick={skip} className="film-chip" data-testid="skip-film">{c.skip}</button>
         </div>
@@ -539,15 +539,39 @@ function Attribution({ className = '' }: { className?: string }) {
   );
 }
 
-/** Sound on or off: four bars that breathe while it plays. */
-function SoundChip({ label, title }: { label: string; title: string }) {
+/**
+ * Sound on or off: four bars that breathe while it plays, and a volume slider next to it while it is
+ * on (from tablet width up; phones have their own volume buttons). Both are remembered.
+ */
+function SoundChip({ label, title, volumeLabel }: { label: string; title: string; volumeLabel: string }) {
   const [on, setOn] = useState(filmSound.on);
+  const [volume, setVolume] = useState(filmSound.volume);
   useEffect(() => filmSound.subscribe(setOn), []);
   return (
-    <button type="button" onClick={() => filmSound.toggle()} aria-pressed={on} aria-label={title} title={title} className={`film-chip ${on ? 'film-chip--on' : ''}`} data-testid="sound-toggle">
-      <span className="film-bars" aria-hidden><i /><i /><i /><i /></span>
-      {label}
-    </button>
+    <div className="flex items-center gap-2" data-sound-control>
+      {on && (
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={Math.round(volume * 100)}
+          onChange={(e) => {
+            const v = Number(e.target.value) / 100;
+            setVolume(v);
+            filmSound.setVolume(v);
+          }}
+          aria-label={volumeLabel}
+          title={`${volumeLabel} ${Math.round(volume * 100)} %`}
+          className="film-volume hidden sm:block"
+          data-testid="sound-volume"
+        />
+      )}
+      <button type="button" onClick={() => filmSound.toggle()} aria-pressed={on} aria-label={title} title={title} className={`film-chip ${on ? 'film-chip--on' : ''}`} data-testid="sound-toggle">
+        <span className="film-bars" aria-hidden><i /><i /><i /><i /></span>
+        {label}
+      </button>
+    </div>
   );
 }
 

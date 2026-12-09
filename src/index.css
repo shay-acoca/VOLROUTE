@@ -83,6 +83,8 @@ body { min-height: 100svh; -webkit-font-smoothing: antialiased; }
 .film-chip:hover, .film-chip--on { border-color: var(--color-ice); }
 .film-chip--on { background: rgb(236 235 230 / 0.1); }
 .film-chip:focus-visible { outline: 2px solid var(--color-electric); outline-offset: 2px; }
+.film-volume { width: 76px; height: 38px; accent-color: var(--color-ice); background: transparent; cursor: pointer; }
+.film-volume:focus-visible { outline: 2px solid var(--color-electric); outline-offset: 2px; }
 /* the sound bars: still when off, breathing when on */
 .film-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
 .film-bars i { display: block; width: 2px; height: 3px; background: currentColor; }
