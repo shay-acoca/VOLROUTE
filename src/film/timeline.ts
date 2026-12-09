@@ -66,41 +66,45 @@ interface CamKey {
   pos: Vec3;
   target: Vec3;
   fov: number;
+  /** where the car sits in the frame, as a fraction of the screen (+x right, +y down), to leave room for the text */
+  shift?: [number, number];
+  /** how much a portrait screen may pull the camera back (0 = keep the close-up, 1 = full) */
+  fit?: number;
 }
 
 /** Car: front towards +z, its left side towards +x, wheels on y = 0, centre near (0, 0.55, 0.2). */
 export const CAMERA: CamKey[] = [
-  { at: ['intro', 0], pos: [2.1, 0.66, 5.0], target: [0.5, 0.6, 2.05], fov: 19 },
-  { at: ['intro', 0.55], pos: [2.7, 0.72, 5.3], target: [0.25, 0.55, 1.0], fov: 27 },
-  { at: ['intro', 1], pos: [4.9, 1.1, 5.4], target: [0, 0.5, 0.25], fov: 30 },
-  { at: ['design', 0.32], pos: [6.6, 0.85, 0.5], target: [0, 0.5, 0.2], fov: 28 },
-  { at: ['design', 0.62], pos: [3.4, 1.05, -5.4], target: [0, 0.5, -0.2], fov: 30 },
-  { at: ['design', 0.84], pos: [2.7, 0.62, 3.35], target: [0.95, 0.4, 1.45], fov: 28 },
-  { at: ['design', 1], pos: [3.4, 2.2, 5.2], target: [0, 0.45, 0.35], fov: 30 },
-  { at: ['xray', 0.18], pos: [7.0, 1.55, 0.35], target: [0, 0.5, 0.2], fov: 30 },
-  { at: ['xray', 0.78], pos: [7.0, 1.6, 0.25], target: [0, 0.5, 0.15], fov: 30 },
-  { at: ['xray', 1], pos: [5.8, 3.2, 4.9], target: [0, 0.45, 0.1], fov: 32 },
-  { at: ['explode', 0.38], pos: [8.2, 4.4, 8.6], target: [0, 1.15, 0], fov: 36 },
-  { at: ['explode', 0.62], pos: [10.2, 3.2, 0.6], target: [0, 1.1, 0], fov: 36 },
-  { at: ['explode', 0.84], pos: [2.4, 3.6, 9.2], target: [0, 1.0, 0.2], fov: 34 },
-  { at: ['explode', 1], pos: [0.9, 2.5, 4.9], target: [0, 0.45, 0.6], fov: 32 },
-  { at: ['battery', 0.3], pos: [0.45, 1.6, 2.7], target: [0.0, 0.17, 0.3], fov: 30 },
-  { at: ['battery', 0.58], pos: [0.74, 0.52, 1.3], target: [0.0, 0.19, 0.5], fov: 30 },
-  { at: ['battery', 0.98], pos: [4.4, 2.6, 4.4], target: [0, 0.35, 0.1], fov: 32 },
-  { at: ['reassembly', 0.6], pos: [5.4, 1.7, 5.4], target: [0, 0.5, 0.2], fov: 30 },
-  { at: ['reassembly', 1], pos: [3.7, 0.55, 5.7], target: [0.1, 0.5, 0.4], fov: 28 },
-  { at: ['motion', 0.28], pos: [3.0, 0.5, 5.6], target: [0.1, 0.55, 0.6], fov: 30 },
-  { at: ['motion', 0.52], pos: [5.8, 0.68, 0.4], target: [0, 0.5, 0.05], fov: 26 },
-  { at: ['motion', 0.76], pos: [-1.7, 1.3, -7.2], target: [0, 0.6, 0], fov: 28 },
+  { at: ['intro', 0], pos: [2.1, 0.66, 5.0], target: [0.5, 0.6, 2.05], fov: 19, shift: [0.04, -0.02] },
+  { at: ['intro', 0.55], pos: [2.7, 0.72, 5.3], target: [0.25, 0.55, 1.0], fov: 27, shift: [0.1, -0.12] },
+  { at: ['intro', 1], pos: [4.9, 1.1, 5.4], target: [0, 0.5, 0.25], fov: 30, shift: [0.08, -0.06] },
+  { at: ['design', 0.32], pos: [6.6, 0.85, 0.5], target: [0, 0.5, 0.2], fov: 28, shift: [0.12, 0.1] },
+  { at: ['design', 0.62], pos: [3.4, 1.05, -5.4], target: [0, 0.5, -0.2], fov: 30, shift: [0.08, 0.06] },
+  { at: ['design', 0.84], pos: [2.7, 0.62, 3.35], target: [0.95, 0.4, 1.45], fov: 28, shift: [0.04, -0.04], fit: 0.6 },
+  { at: ['design', 1], pos: [3.4, 2.2, 5.2], target: [0, 0.45, 0.35], fov: 30, shift: [0.08, 0.06] },
+  { at: ['xray', 0.18], pos: [7.0, 1.55, 0.35], target: [0, 0.5, 0.2], fov: 30, shift: [0.1, 0.1] },
+  { at: ['xray', 0.78], pos: [7.0, 1.6, 0.25], target: [0, 0.5, 0.15], fov: 30, shift: [0.06, 0.06] },
+  { at: ['xray', 1], pos: [5.8, 3.2, 4.9], target: [0, 0.45, 0.1], fov: 32, shift: [0.08, 0.08] },
+  { at: ['explode', 0.38], pos: [8.2, 4.4, 8.6], target: [0, 1.15, 0], fov: 36, shift: [0.1, 0.08] },
+  { at: ['explode', 0.62], pos: [10.2, 3.2, 0.6], target: [0, 1.1, 0], fov: 36, shift: [0.12, 0.05] },
+  { at: ['explode', 0.84], pos: [2.4, 3.6, 9.2], target: [0, 1.0, 0.2], fov: 34, shift: [0.04, 0.02] },
+  { at: ['explode', 1], pos: [0.9, 2.5, 4.9], target: [0, 0.45, 0.6], fov: 32, shift: [0.04, 0], fit: 0.5 },
+  { at: ['battery', 0.3], pos: [0.45, 1.6, 2.7], target: [0.0, 0.17, 0.3], fov: 30, shift: [0.06, 0.02], fit: 0.35 },
+  { at: ['battery', 0.58], pos: [0.74, 0.52, 1.3], target: [0.0, 0.19, 0.5], fov: 30, shift: [0.04, -0.04], fit: 0.15 },
+  { at: ['battery', 0.98], pos: [4.4, 2.6, 4.4], target: [0, 0.35, 0.1], fov: 32, shift: [0.04, -0.06], fit: 0.7 },
+  { at: ['reassembly', 0.6], pos: [5.4, 1.7, 5.4], target: [0, 0.5, 0.2], fov: 30, shift: [0.08, -0.08] },
+  { at: ['reassembly', 1], pos: [3.7, 0.55, 5.7], target: [0.1, 0.5, 0.4], fov: 28, shift: [0.08, -0.06] },
+  { at: ['motion', 0.28], pos: [3.0, 0.5, 5.6], target: [0.1, 0.55, 0.6], fov: 30, shift: [0.1, 0.06] },
+  { at: ['motion', 0.52], pos: [5.2, 0.62, 0.4], target: [0, 0.5, 0.05], fov: 28, shift: [0.06, 0.02], fit: 0.3 },
+  { at: ['motion', 0.76], pos: [-1.7, 1.3, -7.2], target: [0, 0.6, 0], fov: 28, shift: [0.02, 0], fit: 0.4 },
   { at: ['motion', 1], pos: [0, 5.2, -6.0], target: [0, 0.4, 1.2], fov: 34 },
   { at: ['routing', 0.25], pos: [0.01, 15, 0.6], target: [0, 0, 0.5], fov: 34 },
   { at: ['powerup', 0.02], pos: [0.01, 15, 0.6], target: [0, 0, 0.5], fov: 34 },
-  { at: ['powerup', 0.22], pos: [7.2, 3.2, 8.0], target: [0.4, 0.6, 0], fov: 32 },
-  { at: ['powerup', 0.46], pos: [3.1, 1.12, 0.1], target: [1.0, 0.76, -1.0], fov: 30 },
-  { at: ['powerup', 0.72], pos: [3.4, 2.9, 3.6], target: [0.3, 0.25, -0.4], fov: 30 },
-  { at: ['powerup', 1], pos: [6.4, 2.0, 5.6], target: [0.3, 0.6, 0], fov: 32 },
-  { at: ['never', 0.55], pos: [4.6, 1.1, 7.0], target: [0, 0.6, 4.0], fov: 30 },
-  { at: ['never', 1], pos: [0.4, 2.4, 10.5], target: [0, 0.8, 18], fov: 30 },
+  { at: ['powerup', 0.22], pos: [7.2, 3.2, 8.0], target: [0.4, 0.6, 0], fov: 32, shift: [0.1, 0.08] },
+  { at: ['powerup', 0.46], pos: [3.1, 1.12, 0.1], target: [1.0, 0.76, -1.0], fov: 30, shift: [0.12, 0.08], fit: 0.4 },
+  { at: ['powerup', 0.72], pos: [3.4, 2.9, 3.6], target: [0.3, 0.25, -0.4], fov: 30, shift: [0.04, -0.06], fit: 0.7 },
+  { at: ['powerup', 1], pos: [6.4, 2.0, 5.6], target: [0.3, 0.6, 0], fov: 32, shift: [0.04, -0.04] },
+  { at: ['never', 0.55], pos: [4.6, 1.1, 7.0], target: [0, 0.6, 4.0], fov: 30, shift: [0.08, -0.1] },
+  { at: ['never', 1], pos: [0.4, 2.4, 10.5], target: [0, 0.8, 18], fov: 30, shift: [0, -0.04] },
 ];
 
 const CAM_P = CAMERA.map((k) => at(...k.at));
@@ -113,10 +117,20 @@ const catmull = (p0: number, p1: number, p2: number, p3: number, t: number) => {
 const catV = (a: Vec3, b: Vec3, c: Vec3, d: Vec3, t: number): Vec3 => [catmull(a[0], b[0], c[0], d[0], t), catmull(a[1], b[1], c[1], d[1], t), catmull(a[2], b[2], c[2], d[2], t)];
 
 /** Camera along a Catmull-Rom spline through the keys, eased between keys. */
-export function camera(p: number): { pos: Vec3; target: Vec3; fov: number } {
+export interface Shot {
+  pos: Vec3;
+  target: Vec3;
+  fov: number;
+  shift: [number, number];
+  fit: number;
+}
+
+const shotOf = (k: CamKey): Shot => ({ pos: k.pos, target: k.target, fov: k.fov, shift: k.shift ?? [0, 0], fit: k.fit ?? 1 });
+
+export function camera(p: number): Shot {
   const n = CAMERA.length;
-  if (p <= CAM_P[0]!) return { pos: CAMERA[0]!.pos, target: CAMERA[0]!.target, fov: CAMERA[0]!.fov };
-  if (p >= CAM_P[n - 1]!) return { pos: CAMERA[n - 1]!.pos, target: CAMERA[n - 1]!.target, fov: CAMERA[n - 1]!.fov };
+  if (p <= CAM_P[0]!) return shotOf(CAMERA[0]!);
+  if (p >= CAM_P[n - 1]!) return shotOf(CAMERA[n - 1]!);
   let i = 0;
   while (i < n - 2 && CAM_P[i + 1]! <= p) i++;
   const t = smooth(clamp((p - CAM_P[i]!) / (CAM_P[i + 1]! - CAM_P[i]!)));
@@ -124,7 +138,15 @@ export function camera(p: number): { pos: Vec3; target: Vec3; fov: number } {
   const k1 = CAMERA[i]!;
   const k2 = CAMERA[i + 1]!;
   const k3 = CAMERA[Math.min(n - 1, i + 2)]!;
-  return { pos: catV(k0.pos, k1.pos, k2.pos, k3.pos, t), target: catV(k0.target, k1.target, k2.target, k3.target, t), fov: mix(k1.fov, k2.fov, t) };
+  const a = shotOf(k1);
+  const b = shotOf(k2);
+  return {
+    pos: catV(k0.pos, k1.pos, k2.pos, k3.pos, t),
+    target: catV(k0.target, k1.target, k2.target, k3.target, t),
+    fov: mix(a.fov, b.fov, t),
+    shift: [mix(a.shift[0], b.shift[0], t), mix(a.shift[1], b.shift[1], t)],
+    fit: mix(a.fit, b.fit, t),
+  };
 }
 
 /* ------------------------------------------------------------------- state */
@@ -132,7 +154,7 @@ export function camera(p: number): { pos: Vec3; target: Vec3; fov: number } {
 export interface FilmState {
   scene: SceneId;
   local: number;
-  cam: { pos: Vec3; target: Vec3; fov: number };
+  cam: Shot;
   /** 0 = lights off, 1 = full */
   headlights: number;
   /** studio lights coming up at the opening (1 = full) */

@@ -21,7 +21,7 @@ export const WHEELS = {
 
 /** Paint and trims of the VOLTROUTE GT. */
 export const LOOK = {
-  paint: '#6f767e',
+  paint: '#7b828a',
   caliper: '#1f5bff',
   leather: '#d9d4cb',
 };
@@ -60,7 +60,7 @@ export interface CarRig {
   /** solid body meshes (clipped behind the scan plane) */
   setScan(z: number): void;
   setExplode(t: number, lift?: number): void;
-  setHeadlights(v: number, time: number): void;
+  setHeadlights(v: number, time: number, beams?: number): void;
   spin(angle: number): void;
   setPort(open: number): void;
   /** world position of the charge port inlet (where the plug goes) and its outward normal */
@@ -103,7 +103,7 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
   const black = new THREE.MeshPhysicalMaterial({ color: '#0b0c0e', roughness: 0.5, sheen: 0.2, sheenRoughness: 0.8 });
   const alcantara = new THREE.MeshStandardMaterial({ color: '#1a1c20', roughness: 0.95 });
   const alu = new THREE.MeshStandardMaterial({ color: '#c4c9cf', metalness: 1, roughness: 0.32 });
-  const rim = new THREE.MeshPhysicalMaterial({ color: '#4b5057', metalness: 1, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.1 });
+  const rim = new THREE.MeshPhysicalMaterial({ color: '#8d939a', metalness: 1, roughness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.1 });
   const caliper = new THREE.MeshPhysicalMaterial({ color: LOOK.caliper, metalness: 0.25, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
   const head = new THREE.MeshStandardMaterial({ color: '#0a0b0d', emissive: '#e6efff', emissiveIntensity: 0, roughness: 0.2 });
   const tail = new THREE.MeshStandardMaterial({ color: '#160304', emissive: '#ff1a2a', emissiveIntensity: 0, roughness: 0.25 });
@@ -252,18 +252,20 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
       }
       port.group.position.copy(port.base).add(new THREE.Vector3(0, 1.55 * t + lift * 2.4, -0.65 * t));
     },
-    setHeadlights(v, time) {
+    setHeadlights(v, time, beamsVisible = 1) {
       const flicker = v > 0 && v < 1 ? 0.75 + 0.25 * Math.sin(time * 40) * Math.sin(time * 13) : 1;
       head.emissiveIntensity = 7 * v * flicker;
       tail.emissiveIntensity = 3.5 * Math.min(1, v * 1.5);
-      beamMat.uniforms.uAmount!.value = v * (1 - explodeNow) * 0.7;
-      for (const b of beams) b.visible = v > 0.01 && explodeNow < 0.05;
+      beamMat.uniforms.uAmount!.value = v * (1 - explodeNow) * 0.7 * beamsVisible;
+      for (const b of beams) b.visible = v > 0.01 && explodeNow < 0.05 && beamsVisible > 0.01;
     },
     spin(angle) {
       for (const s of spinners) s.rotation.x = angle;
     },
     setPort(open) {
+      // closed, the flap is the bodywork itself: only drawn once it starts to open
       port.flap.rotation.y = open * 1.9;
+      port.flap.visible = open > 0.01;
       port.inlet.visible = open > 0.02;
     },
     anchor(name) {

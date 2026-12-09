@@ -51,7 +51,7 @@ test('film: skip, lite mode, and the last scene leads into the app', async ({ pa
   await offline(page);
   await page.goto('/');
   await expect(page.getByTestId('ev3d')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
-  await expect(page.getByTestId('film-attribution')).toContainText('CC BY 4.0');
+  await expect(page.getByTestId('film-attribution').first()).toContainText('CC BY 4.0');
   const lite = page.getByTestId('lite-toggle');
   const before = await lite.getAttribute('aria-pressed');
   await lite.click();
@@ -108,7 +108,7 @@ test('3D: the home tour renders the car and each anatomy system can be opened', 
   await offline(page);
   await page.goto('/');
   await expect(page.getByTestId('ev3d')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
-  await expect(page.getByTestId('film-attribution')).toContainText('Eric Chadwick');
+  await expect(page.getByTestId('film-attribution').first()).toContainText('Eric Chadwick');
   await page.goto('/anatomy');
   await expect(page.getByTestId('ev3d')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
   await page.getByTestId('part-motor').click();

@@ -46,6 +46,35 @@ class Boundary extends Component<{ children: ReactNode; resetKey: string }, { er
   }
 }
 
+/** True while the home film fills the screen: the chrome steps back (minimal header, no bottom bar). */
+function useInFilm(onHome: boolean) {
+  const [inFilm, setInFilm] = useState(onHome);
+  useEffect(() => {
+    if (!onHome) {
+      setInFilm(false);
+      return;
+    }
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const after = document.getElementById('after-film');
+      setInFilm(after ? after.getBoundingClientRect().top > innerHeight * 0.4 : true);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+    return () => {
+      removeEventListener('scroll', onScroll);
+      removeEventListener('resize', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, [onHome]);
+  return inFilm;
+}
+
 export function App() {
   const { t, lang, setLang } = useT();
   const loc = useLocation();
@@ -58,17 +87,18 @@ export function App() {
     window.scrollTo(0, 0);
   }, [loc.pathname]);
   const onHome = loc.pathname === '/';
+  const inFilm = useInFilm(onHome);
 
   return (
     <div className="min-h-svh pb-20 lg:pb-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn btn-primary">Skip to content</a>
-      <header className={`sticky top-0 z-40 ${onHome ? 'border-b border-transparent bg-gradient-to-b from-[#030405]/90 via-[#030405]/40 to-transparent' : 'border-b border-titanium/10 bg-obsidian/95 backdrop-blur'}`}>
+      <header className={`sticky top-0 z-40 transition-colors duration-500 ${inFilm ? 'border-b border-transparent bg-gradient-to-b from-[#030405]/85 to-transparent' : 'border-b border-titanium/10 bg-obsidian/95 backdrop-blur'}`}>
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:px-6">
           <Link to="/" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold tracking-[0.08em] sm:text-base sm:tracking-[0.18em]" aria-label="VOLTROUTE AI, home">
             <img src="/icon.svg" alt="" width={28} height={28} />
             <span>VOLTROUTE<span className="text-electric"> AI</span></span>
           </Link>
-          <nav aria-label="Main" className="hidden flex-1 items-center justify-center gap-4 text-[13px] text-titanium min-[1400px]:flex">
+          <nav aria-label="Main" className={`hidden flex-1 items-center justify-center gap-4 text-[13px] text-titanium ${inFilm ? '' : 'min-[1400px]:flex'}`}>
             {NAV.slice(1).map(([to, k]) => (
               <NavLink key={to} to={to} className={({ isActive }) => `whitespace-nowrap ${isActive ? 'text-ice' : 'hover:text-ice'}`}>{t(k)}</NavLink>
             ))}
@@ -79,11 +109,11 @@ export function App() {
             <select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as typeof lang)} className="field !hidden !min-h-9 !w-auto !px-2 text-xs sm:!block">
               {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
             </select>
-            <button className="btn btn-ghost !min-h-9 !px-3 text-xs min-[1400px]:!hidden" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu((m) => !m)}>{t('more')}</button>
+            <button className={`btn btn-ghost !min-h-9 !px-3 text-xs ${inFilm ? '' : 'min-[1400px]:!hidden'}`} aria-expanded={menu} aria-controls="menu" onClick={() => setMenu((m) => !m)}>{t('more')}</button>
           </div>
         </div>
         {menu && (
-          <nav id="menu" aria-label="Main (menu)" className="mx-auto grid max-w-[1440px] grid-cols-2 gap-1 px-4 pb-4 sm:grid-cols-3 min-[1400px]:hidden">
+          <nav id="menu" aria-label="Main (menu)" className={`mx-auto grid max-w-[1440px] grid-cols-2 gap-1 px-4 pb-4 sm:grid-cols-3 ${inFilm ? 'bg-[#030405]/92 pt-2 backdrop-blur lg:grid-cols-4' : 'min-[1400px]:hidden'}`}>
             {NAV.map(([to, k]) => <NavLink key={to} to={to} className="rounded-xl px-3 py-2.5 text-sm text-titanium hover:bg-carbon hover:text-ice">{t(k)}</NavLink>)}
             <div className="col-span-full flex gap-1 pt-2 sm:hidden" role="group" aria-label="Language (menu)">
               {LANGS.map((l) => <button key={l.id} onClick={() => setLang(l.id)} aria-pressed={lang === l.id} className={`flex-1 rounded-lg py-2 text-xs ${lang === l.id ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>{l.label}</button>)}
@@ -125,7 +155,7 @@ export function App() {
         </div>
       </footer>
 
-      <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-titanium/10 bg-obsidian/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav aria-label="Main (mobile)" className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-titanium/10 bg-obsidian/95 pb-[env(safe-area-inset-bottom)] backdrop-blur transition-transform duration-500 lg:hidden ${inFilm ? 'translate-y-full' : ''}`} inert={inFilm}>
         {MOBILE.map(([to, k, d]) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] ${isActive ? 'text-electric' : 'text-titanium'}`}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
