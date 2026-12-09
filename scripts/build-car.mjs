@@ -12,12 +12,13 @@
  *  - The combustion-style cluster (fuel, engine RPM) replaced by an original EV cluster texture.
  *  - The placeholder "Engine" block removed: the electric powertrain is built in code (src/film/powertrain.ts).
  *  - Material variants dropped; paint, leather and carbon are re-authored at runtime (src/film/car.ts).
- *  - Geometry compressed with meshopt, textures re-encoded to WebP and resized.
+ *  - Dense meshes simplified (meshopt, error ≤ 0.04 % of the model size), geometry compressed with
+ *    meshopt, textures re-encoded to WebP and resized.
  */
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsVariants } from '@gltf-transform/extensions';
-import { dedup, prune, weld, meshopt, textureCompress, resample } from '@gltf-transform/functions';
-import { MeshoptEncoder } from 'meshoptimizer';
+import { dedup, prune, weld, meshopt, textureCompress, resample, simplify } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -57,6 +58,7 @@ async function clusterTexture() {
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 await MeshoptEncoder.ready;
+await MeshoptSimplifier.ready;
 const doc = await io.readBinary(await source());
 const root = doc.getRoot();
 
@@ -98,9 +100,11 @@ await doc.transform(
   prune(),
   dedup(),
   weld(),
+  // dense meshes (wipers, interior trims, tyres) lose half their triangles below a visible error
+  simplify({ simplifier: MeshoptSimplifier, ratio: 0.55, error: 0.0004, lockBorder: true }),
   resample(),
   textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 88 }),
-  meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+  meshopt({ encoder: MeshoptEncoder, level: 'high' }),
 );
 
 await fs.mkdir(path.dirname(OUT), { recursive: true });

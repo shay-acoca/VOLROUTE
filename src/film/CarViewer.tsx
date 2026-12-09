@@ -8,7 +8,7 @@ import { at, SCAN_REAR, type FilmState } from './timeline';
 import { reducedMotion } from './Film';
 
 type View = Partial<FilmState>;
-const cam = (pos: [number, number, number], target: [number, number, number], fov = 32) => ({ pos, target, fov });
+const cam = (pos: [number, number, number], target: [number, number, number], fov = 32) => ({ pos, target, fov, shift: [0, 0] as [number, number], fit: 1 });
 
 /** One framing per system: the body turns see-through so the system can be seen in place. */
 export const SYSTEM_VIEWS: Record<PartId | 'none', View> = {

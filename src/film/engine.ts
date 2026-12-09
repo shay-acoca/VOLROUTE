@@ -25,6 +25,8 @@ export interface FilmOptions {
   onLoad?: (fraction: number) => void;
   onQualityDrop?: (q: Quality) => void;
   onFail?: (why: string) => void;
+  /** keep the tier and the render size (screenshots and recordings on slow software renderers) */
+  fixedQuality?: boolean;
 }
 
 export type Projector = (v: THREE.Vector3) => { x: number; y: number; visible: boolean };
@@ -50,8 +52,8 @@ export interface Film {
 }
 
 const TIERS: Record<Quality, { dpr: number; msaa: number; bloom: boolean; reflections: number; transmission: boolean; cube: number; cubeEvery: number }> = {
-  high: { dpr: 1.75, msaa: 4, bloom: true, reflections: 1024, transmission: true, cube: 256, cubeEvery: 1 },
-  medium: { dpr: 1.25, msaa: 0, bloom: true, reflections: 512, transmission: false, cube: 128, cubeEvery: 4 },
+  high: { dpr: 1.6, msaa: 4, bloom: true, reflections: 512, transmission: true, cube: 256, cubeEvery: 2 },
+  medium: { dpr: 1.25, msaa: 0, bloom: true, reflections: 384, transmission: false, cube: 128, cubeEvery: 4 },
   low: { dpr: 1, msaa: 0, bloom: false, reflections: 0, transmission: false, cube: 64, cubeEvery: 0 },
 };
 
@@ -92,6 +94,8 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'low', alpha: false, powerPreference: 'high-performance', stencil: false });
   renderer.setClearColor('#030405');
   renderer.localClippingEnabled = true;
+  // glass refraction sampled at half resolution: invisible through tinted glass, much cheaper
+  renderer.transmissionResolutionScale = 0.5;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -179,15 +183,20 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
   };
 
   let distScale = 1;
+  let portrait = false;
+  let resScale = 1;
   const _t = new THREE.Vector3();
   const resize = () => {
     const box = canvas.parentElement ?? canvas;
     const w = Math.max(1, box.clientWidth);
     const h = Math.max(1, box.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, T.dpr));
+    // pixel budget (~2.6 MP at full quality), then the dynamic scale that keeps frames on time
+    const budget = Math.sqrt(2.6e6 / (w * h));
+    renderer.setPixelRatio(Math.max(0.6, Math.min(window.devicePixelRatio || 1, T.dpr, budget) * resScale));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     distScale = Math.min(2.1, Math.max(1, 1.35 / camera.aspect));
+    portrait = camera.aspect < 1;
     camera.updateProjectionMatrix();
     buildComposer();
     composer?.setSize(w, h);
@@ -264,6 +273,8 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
       }
       for (const f of ['pos', 'target'] as const) for (let i = 0; i < 3; i++) mstate.cam[f][i]! += (want.cam[f][i]! - mstate.cam[f][i]!) * mk;
       mstate.cam.fov += (want.cam.fov - mstate.cam.fov) * mk;
+      mstate.cam.shift = want.cam.shift;
+      mstate.cam.fit = want.cam.fit;
       s = mstate;
     }
 
@@ -272,7 +283,8 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     const [tx, ty, tz] = s.cam.target;
     camera.position.set(px, py, pz);
     // portrait screens: step back along the view line so the car stays in frame
-    if (distScale > 1.001) camera.position.sub(_t.set(tx, ty, tz)).multiplyScalar(distScale).add(_t);
+    const pull = 1 + (distScale - 1) * (s.cam.fit ?? 1);
+    if (pull > 1.001) camera.position.sub(_t.set(tx, ty, tz)).multiplyScalar(pull).add(_t);
     if (manual) {
       const off = camera.position.clone().sub(new THREE.Vector3(tx, ty, tz));
       off.applyAxisAngle(new THREE.Vector3(0, 1, 0), orbit.yaw);
@@ -288,7 +300,16 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
       camera.position.y += Math.sin(t * 0.23) * 0.02 + Math.sin(t * 31 + 1) * 0.003 * drive;
     }
     camera.lookAt(tx, ty, tz);
-    if (Math.abs(camera.fov - s.cam.fov) > 0.01) {
+    // composition: move the car away from the text (landscape: sideways and vertically; portrait: vertically)
+    // right-to-left languages put the text on the right: the car moves the other way
+    const rtl = document.documentElement.dir === 'rtl' ? -1 : 1;
+    const sx = portrait ? 0 : (s.cam.shift?.[0] ?? 0) * rtl;
+    const sy = (s.cam.shift?.[1] ?? 0) * (portrait ? 1.15 : 1);
+    const vw = canvas.clientWidth || 1;
+    const vh = canvas.clientHeight || 1;
+    if (Math.abs(sx) > 1e-4 || Math.abs(sy) > 1e-4) camera.setViewOffset(vw, vh, -sx * vw, -sy * vh, vw, vh);
+    else if (camera.view) camera.clearViewOffset();
+    if (Math.abs(camera.fov - s.cam.fov) > 0.01 || camera.view) {
       camera.fov = s.cam.fov;
       camera.updateProjectionMatrix();
     }
@@ -302,7 +323,7 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
       // clipping planes live in world space: follow the car when it moves; no scan = no clipping
       car.setScan(s.scanZ >= SCAN_FRONT - 1e-4 ? 1e3 : s.scanZ + s.carZ);
       car.setExplode(s.explode, s.lift);
-      car.setHeadlights(s.headlights, t);
+      car.setHeadlights(s.headlights, t, THREE.MathUtils.clamp((camera.position.z - s.carZ - 1.6) / 2.5, 0, 1));
       car.setPort(s.portOpen);
       car.spin(wheel);
     }
@@ -310,7 +331,7 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     platform.update({ explode: s.explode, packOpen: s.packOpen, cellsGlow: s.cellsGlow, driveFlow: s.driveFlow, chargeFlow: s.chargeFlow, soc: s.soc, cutaway, thermal: s.thermal ?? 0 }, t, raw, s.speed);
     airflow?.update(s.airflow, t);
     env.update({ studio: s.studio, road: s.road, hub: s.hub, offset, carZ: s.carZ, focus: [tx, tz], headlights: s.headlights, lift: s.explode, scanZ: s.scanZ + s.carZ, laser: s.laser, plug: s.plug, soc: s.soc, chargeFlow: s.chargeFlow }, t);
-    key.intensity = (1.5 * s.studio + 0.45 * s.road + 1.1 * s.hub) * s.reveal;
+    key.intensity = (1.5 * s.studio + 0.8 * s.road + 1.1 * s.hub) * s.reveal;
     rim.intensity = 1.6 * s.road + 0.6 * s.hub;
     // lamps stand every 40 m; the nearest pair is at z ∈ [-20, 20) relative to the car
     const lampZ = ((((20 - offset) % 40) + 40) % 40) - 20;
@@ -319,7 +340,7 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
       l.intensity = 140 * s.road;
       l.visible = s.road > 0.01;
     });
-    scene.environmentIntensity = (0.95 * s.studio + 1.1 * s.road + 1.0 * s.hub) * s.reveal;
+    scene.environmentIntensity = (0.95 * s.studio + 1.45 * s.road + 1.0 * s.hub) * s.reveal;
 
     // reflections: re-render the light rigs when they change (every frame while lamps pass by)
     const envKey = `${s.studio.toFixed(2)}|${s.road.toFixed(2)}|${s.hub.toFixed(2)}`;
@@ -341,22 +362,35 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     if (car && !canvas.dataset.ready && frame > 1) canvas.dataset.ready = 'true';
     frameCb?.(s, anchor);
 
-    // adaptive quality: drop a tier when the average frame is slower than ~30 fps
-    if (frame > 60) {
+    // dynamic resolution: aim for 60 fps by scaling the render size, drop a tier only if that is not enough
+    if (frame > 30 && !paused && !opts.fixedQuality) {
       slow.sum += raw;
       slow.n++;
-      if (slow.n >= 90) {
+      if (slow.n >= 45) {
         const avg = slow.sum / slow.n;
         slow.sum = slow.n = 0;
-        if (avg > 1 / 30 && tier !== 'low' && !paused) setTier(tier === 'high' ? 'medium' : 'low');
+        if (avg > 1 / 50 && resScale > 0.62) {
+          resScale = Math.max(0.6, resScale * 0.85);
+          good = 0;
+          resize();
+        } else if (avg < 1 / 56) {
+          if (++good >= 4 && resScale < 1) {
+            resScale = Math.min(1, resScale * 1.1);
+            good = 0;
+            resize();
+          }
+        } else good = 0;
+        if (avg > 1 / 28 && resScale <= 0.62 && tier !== 'low') setTier(tier === 'high' ? 'medium' : 'low');
       }
     }
   };
+  let good = 0;
   raf = requestAnimationFrame(tick);
 
   const setTier = (q: Quality) => {
     tier = q;
     T = TIERS[q];
+    resScale = 0.85;
     cubeRT.dispose();
     cubeRT = new THREE.WebGLCubeRenderTarget(T.cube, { type: THREE.HalfFloatType, generateMipmaps: false });
     cubeCam = new THREE.CubeCamera(0.1, 400, cubeRT);

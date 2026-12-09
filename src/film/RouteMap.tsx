@@ -132,7 +132,10 @@ export function RouteMap({ subscribe, active }: { subscribe: Subscribe; active: 
         <text x={sx - 14} y={sy + 34} fill="#c9cdd2" fontSize="22" textAnchor="end">Karmiel</text>
         <text x={ex + 14} y={ey + 5} fill="#c9cdd2" fontSize="22">Rosh Pina</text>
       </svg>
-      <div ref={box} className="absolute inset-0" aria-label="Map of the trip from Tel Aviv to Rosh Pina with the charging stop in Karmiel" role="img" />
+      {/* maplibre-gl.css sets the container to position: relative, so it fills an absolute parent instead */}
+      <div className="absolute inset-0">
+        <div ref={box} className="h-full w-full" aria-label="Map of the trip from Tel Aviv to Rosh Pina with the charging stop in Karmiel" role="img" />
+      </div>
     </div>
   );
 }
