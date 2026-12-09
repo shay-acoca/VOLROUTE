@@ -58,7 +58,14 @@ body { min-height: 100svh; -webkit-font-smoothing: antialiased; }
 .film-chip { font-size: 12px; padding: 0.5rem 0.85rem; min-height: 36px; border-radius: 999px; border: 1px solid rgb(195 203 212 / 0.2); color: var(--color-titanium); background: rgb(3 4 5 / 0.45); backdrop-filter: blur(8px); transition: color .2s, border-color .2s; }
 .film-chip:hover, .film-chip--on { color: var(--color-ice); border-color: var(--color-electric); }
 .film-chip:focus-visible { outline: 2px solid var(--color-electric); outline-offset: 2px; }
-.film-label { position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; gap: 0.6rem; will-change: transform; }
+/* text over the 3D stays readable on the brightest frames */
+.film-copy { text-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 0 22px rgb(0 0 0 / 0.5); }
+/* a soft shade in the corner where the scene titles sit */
+.film-copy::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 50% at 0% 0%, rgb(3 4 5 / 0.5), transparent 75%); }
+[dir='rtl'] .film-copy::before { background: radial-gradient(60% 50% at 100% 0%, rgb(3 4 5 / 0.5), transparent 75%); }
+/* the dot sits on the 3D anchor in every language; only the text itself runs right to left */
+.film-label { position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; gap: 0.6rem; will-change: transform; direction: ltr; }
+[dir='rtl'] .film-label__text { direction: rtl; }
 .film-label__dot { width: 7px; height: 7px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 4px rgb(61 123 255 / 0.22), 0 0 14px rgb(61 123 255 / 0.85); transform: translate(-50%, -50%); flex: none; }
 .film-label__text { font-size: 12px; line-height: 1.35; white-space: nowrap; padding: 0.1rem 0 0.1rem 0.6rem; border-left: 1px solid rgb(195 203 212 / 0.45); transform: translate(6px, -50%) translateY(-18px); text-shadow: 0 1px 10px rgb(0 0 0 / 0.9); }
 .film-label.is-left { flex-direction: row-reverse; translate: -100% 0; }

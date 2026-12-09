@@ -79,6 +79,7 @@ npm run dev          # http://localhost:5173
 npm run data         # facultatif : mettre à jour les stations depuis OpenStreetMap
 npm run model        # facultatif : reconstruire public/models/voltroute-gt.glb depuis la source Khronos
 npm run stills       # facultatif : refaire les images fixes du film (avec `vite preview` lancé, voir le script)
+npm run trailer      # facultatif : rendre une courte bande-annonce du film image par image (FFmpeg requis)
 ```
 
 Aucune variable d'environnement n'est nécessaire.

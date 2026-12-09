@@ -7,6 +7,7 @@
     "data": "node scripts/fetch-stations.mjs",
     "model": "node scripts/build-car.mjs",
     "stills": "node scripts/capture-film.mjs",
+    "trailer": "node scripts/render-trailer.mjs",
     "build": "node scripts/fetch-stations.mjs --soft && npm run build:app",
     "build:app": "tsc -b && vite build",
     "preview": "vite preview",
