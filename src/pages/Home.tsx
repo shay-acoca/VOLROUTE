@@ -37,7 +37,7 @@ export function Home() {
 
       <Film start={!intro} />
 
-      <div id="after-film" className="relative scroll-mt-16 bg-obsidian pt-16">
+      <div id="after-film" tabIndex={-1} className="relative scroll-mt-16 bg-obsidian pt-16 outline-none">
         <QuickStart />
         <Services />
 

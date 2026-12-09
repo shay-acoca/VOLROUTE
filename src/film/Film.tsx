@@ -249,9 +249,12 @@ export function Film({ start = true }: { start?: boolean }) {
     setQuality(next ? 'low' : initialQuality() === 'low' ? 'medium' : initialQuality());
   };
 
+  // a straight cut to the app: scrolling twenty screens smoothly would play the whole film on the way
   const skip = () => {
     const el = document.getElementById('after-film');
-    el?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'instant' });
+    el.focus({ preventScroll: true });
   };
 
   const nf = new Intl.NumberFormat(lang === 'en' ? 'en-GB' : lang);
