@@ -57,6 +57,22 @@ describe('film timeline', () => {
     expect(filmState(at('never', 0.9)).dashboard).toBe(1);
   });
 
+  it('runs the wind tunnel inside the design scene: the wind rises, then the coefficient is measured', () => {
+    expect(filmState(at('intro', 0.5)).tunnel).toBe(0);
+    expect(filmState(at('xray', 0.2)).tunnel).toBe(0);
+    expect(filmState(at('design', 0.4)).tunnel).toBe(1);
+    let last = 0;
+    for (let k = 0; k <= 40; k++) {
+      const w = filmState(at('design', k / 40)).wind;
+      expect(w).toBeGreaterThanOrEqual(last);
+      expect(w).toBeGreaterThanOrEqual(30);
+      expect(w).toBeLessThanOrEqual(320);
+      last = w;
+    }
+    expect(filmState(at('design', 0.3)).measure).toBe(0);
+    expect(filmState(at('design', 0.6)).measure).toBe(1);
+  });
+
   it('shows the battery falling on the road and rising while charging', () => {
     const soc = socCurve(38, 22, 12, 80);
     expect(soc(at('motion', 0.1))).toBe(38);

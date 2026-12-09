@@ -14,6 +14,8 @@ import { loadCar, type CarRig } from './car';
 import { buildPowertrain, type PartId, type Powertrain } from './powertrain';
 import { buildEnvironment, type Environment } from './env';
 import { buildAirflow } from './airflow';
+import { buildGiant } from './giant';
+import { DEMO_CAR } from './story';
 
 export type Quality = 'high' | 'medium' | 'low';
 export type { PartId };
@@ -134,6 +136,9 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
 
   let car: CarRig | undefined;
   let airflow: ReturnType<typeof buildAirflow> | undefined;
+  // the wind tunnel's giant figure, behind the car
+  const giant = buildGiant(DEMO_CAR.dragCd.toFixed(2));
+  scene.add(giant.mesh);
   let compiled = false;
   const ready = loadCar(opts.onLoad, { transmission: T.transmission }).then(async (c) => {
     car = c;
@@ -330,6 +335,7 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     const cutaway = Math.max(s.cellsGlow, s.driveFlow) * s.explode;
     platform.update({ explode: s.explode, packOpen: s.packOpen, cellsGlow: s.cellsGlow, driveFlow: s.driveFlow, chargeFlow: s.chargeFlow, soc: s.soc, cutaway, thermal: s.thermal ?? 0 }, t, raw, s.speed);
     airflow?.update(s.airflow, t);
+    giant.update(s);
     env.update({ studio: s.studio, road: s.road, hub: s.hub, offset, carZ: s.carZ, focus: [tx, tz], headlights: s.headlights, lift: s.explode, scanZ: s.scanZ + s.carZ, laser: s.laser, plug: s.plug, soc: s.soc, chargeFlow: s.chargeFlow }, t);
     key.intensity = (1.5 * s.studio + 0.8 * s.road + 1.1 * s.hub) * s.reveal;
     rim.intensity = 1.6 * s.road + 0.6 * s.hub;
@@ -470,6 +476,7 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
       canvas.removeEventListener('webglcontextlost', onLost);
       car?.dispose();
       airflow?.dispose();
+      giant.dispose();
       platform.dispose();
       env.dispose();
       cubeRT.dispose();
