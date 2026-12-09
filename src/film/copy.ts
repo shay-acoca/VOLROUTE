@@ -37,7 +37,7 @@ const en: FilmCopy = {
   s5: {
     title: 'The heart of electric power',
     steps: [
-      ['Store', '1 090 cylindrical cells hold the energy. 218 in series give about 785 V.'],
+      ['Store', '1,090 cylindrical cells hold the energy. 218 in series give about 785 V.'],
       ['Watch', 'The battery management system measures voltage and temperature of every cell group.'],
       ['Convert', 'Inverters turn the pack’s direct current into three-phase alternating current.'],
       ['Drive', 'Motors turn current into torque, and back into energy when you lift off.'],
@@ -63,7 +63,7 @@ const en: FilmCopy = {
     map: 'Find a charger',
   },
   labels: {
-    door: 'Door · carbon inner frame', roof: 'Roof · carbon fibre', glass: 'Laminated glass', seats: 'Seats · leather', wheel: '21″ wheel · caliper', suspension: 'Double wishbones · coil-over', chassis: 'Aluminium rails', pack: 'Battery pack · 102 kWh', frontMotor: 'Front drive unit', rearMotor: 'Rear drive unit', cooling: 'Cooling loop', cells: '1 090 cells · 4680', bms: 'Battery management', inverter: 'Inverter · DC → AC', cables: 'High-voltage cables', port: 'CCS2 inlet', cabin: 'Cabin', lights: 'LED light blade',
+    door: 'Door · carbon inner frame', roof: 'Roof · carbon fibre', glass: 'Laminated glass', seats: 'Seats · leather', wheel: '21″ wheel · caliper', suspension: 'Double wishbones · coil-over', chassis: 'Aluminium rails', pack: 'Battery pack · 102 kWh', frontMotor: 'Front drive unit', rearMotor: 'Rear drive unit', cooling: 'Cooling loop', cells: '1,090 cells · 4680', bms: 'Battery management', inverter: 'Inverter · DC → AC', cables: 'High-voltage cables', port: 'CCS2 inlet', cabin: 'Cabin', lights: 'LED light blade',
   },
 };
 

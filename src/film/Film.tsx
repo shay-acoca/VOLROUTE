@@ -129,6 +129,8 @@ export function Film({ start = true }: { start?: boolean }) {
     let raf = 0;
     let lastP = -1;
     let anchors: ((n: AnchorName) => { x: number; y: number; visible: boolean }) | undefined;
+    // label text sizes, measured once per language (this effect reruns when it changes)
+    const sizes = new WeakMap<HTMLElement, [number, number]>();
     engine.current?.onFrame((_s, anchor) => (anchors = anchor));
     const loop = () => {
       raf = requestAnimationFrame(loop);
@@ -155,13 +157,32 @@ export function Film({ start = true }: { start?: boolean }) {
           // the title opens up as it arrives: the font's width axis goes from normal to extended
           if (o.title) o.title.style.setProperty('--w', (100 + 25 * Math.min(1, v * 1.15)).toFixed(1));
         }
+        // labels in list order; one that would cover a label already placed stays hidden
+        const placed: number[][] = [];
         for (const l of labels.current) {
           const v = fade(p, l.a, l.b, 0.04);
           const pos = anchors?.(l.name);
-          const show = v > 0.005 && !!pos?.visible;
+          // a label never sits under the header and controls or against the screen edges
+          const inside = !!pos && pos.y > 112 && pos.y < innerHeight - 28 && pos.x > 24 && pos.x < innerWidth - 24;
+          let show = v > 0.005 && !!pos?.visible && inside;
+          const left = !!pos && pos.x > innerWidth * 0.62;
+          if (show && pos) {
+            let size = sizes.get(l.el);
+            if (!size) {
+              const t = l.el.lastElementChild as HTMLElement | null;
+              size = [t?.offsetWidth ?? 120, t?.offsetHeight ?? 32];
+              sizes.set(l.el, size);
+            }
+            const [w, h] = size;
+            const x0 = left ? pos.x - 12 - w : pos.x + 12;
+            const y0 = pos.y - 18 - h / 2;
+            const box = [x0 - 8, y0 - 4, x0 + w + 8, y0 + h + 4];
+            if (placed.some((o) => box[0]! < o[2]! && box[2]! > o[0]! && box[1]! < o[3]! && box[3]! > o[1]!)) show = false;
+            else placed.push(box);
+          }
           l.el.style.visibility = show ? 'visible' : 'hidden';
           if (show && pos) {
-            l.el.classList.toggle('is-left', pos.x > innerWidth * 0.62);
+            l.el.classList.toggle('is-left', left);
             l.el.style.opacity = v.toFixed(3);
             l.el.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
           }
@@ -318,7 +339,7 @@ export function Film({ start = true }: { start?: boolean }) {
         </div>
 
         {/* scene text */}
-        <div className="pointer-events-none absolute inset-0 text-ice">
+        <div className="film-copy pointer-events-none absolute inset-0 text-ice">
           {/* 01 */}
           <Block r={ov(['intro', 0.1], ['intro', 0.78], 14, 0.1)} className="justify-end pb-[max(3rem,env(safe-area-inset-bottom))] lg:pb-16">
             <p className="film-title">{c.s1.title}</p>
@@ -528,10 +549,13 @@ function Progress({ subscribe }: { subscribe: Subscribe }) {
   const ticks = useRef<(HTMLSpanElement | null)[]>([]);
   const fillEl = useRef<HTMLSpanElement>(null);
   const num = useRef<HTMLSpanElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   useEffect(
     () =>
-      subscribe((p) => {
+      subscribe((p, s) => {
         const i = sceneAt(p).index;
+        // the route panel takes the end side during the map scene
+        if (root.current) root.current.style.opacity = (1 - Math.min(1, s.map * 1.5)).toFixed(3);
         ticks.current.forEach((t, k) => t && t.classList.toggle('is-on', k <= i));
         if (fillEl.current) fillEl.current.style.transform = `scaleY(${p.toFixed(4)})`;
         const n = String(i + 1).padStart(2, '0');
@@ -540,7 +564,7 @@ function Progress({ subscribe }: { subscribe: Subscribe }) {
     [subscribe],
   );
   return (
-    <div className="pointer-events-none absolute start-4 top-1/2 hidden -translate-y-1/2 flex-col items-center gap-3 lg:flex lg:start-8" aria-hidden>
+    <div ref={root} className="pointer-events-none absolute end-4 top-1/2 hidden -translate-y-1/2 flex-col items-center gap-3 lg:flex lg:end-8" aria-hidden>
       <span className="absolute start-[3px] top-0 h-[calc(100%-2.2rem)] w-px bg-titanium/15"><span ref={fillEl} className="block h-full w-full origin-top bg-electric" style={{ transform: 'scaleY(0)' }} /></span>
       {SCENES.map((s, k) => <span key={s.id} ref={(el) => { ticks.current[k] = el; }} className="film-tick" />)}
       <span className="film-counter mt-2"><span ref={num}>01</span><span className="text-titanium/50">/10</span></span>

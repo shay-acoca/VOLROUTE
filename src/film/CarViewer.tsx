@@ -14,7 +14,7 @@ const cam = (pos: [number, number, number], target: [number, number, number], fo
 export const SYSTEM_VIEWS: Record<PartId | 'none', View> = {
   none: { cam: cam([5.2, 1.6, 5.4], [0, 0.5, 0.2]), scanZ: 2.65, cellsGlow: 0, driveFlow: 0, chargeFlow: 0, portOpen: 0, thermal: 0 },
   battery: { cam: cam([2.5, 2.1, 2.6], [0, 0.18, 0.2]), scanZ: SCAN_REAR, cellsGlow: 1, driveFlow: 0, chargeFlow: 0, portOpen: 0, thermal: 0 },
-  motor: { cam: cam([3.6, 1.3, 3.9], [0, 0.35, 1.1], 30), scanZ: SCAN_REAR, cellsGlow: 0.3, driveFlow: 1, chargeFlow: 0, portOpen: 0, thermal: 0 },
+  motor: { cam: cam([3.0, 1.7, 4.4], [0, 0.36, 1.0], 30), scanZ: SCAN_REAR, lift: 0.75, cellsGlow: 0.3, driveFlow: 1, chargeFlow: 0, portOpen: 0, thermal: 0 },
   charging: { cam: cam([3.9, 1.5, -2.6], [0.8, 0.55, -0.9], 30), scanZ: SCAN_REAR, cellsGlow: 0, driveFlow: 0, chargeFlow: 1, portOpen: 1, thermal: 0 },
   thermal: { cam: cam([1.4, 2.8, 5.6], [0, 0.3, 0.9], 32), scanZ: SCAN_REAR, cellsGlow: 0, driveFlow: 0, chargeFlow: 0, portOpen: 0, thermal: 1 },
   regen: { cam: cam([-3.8, 1.25, 3.4], [-0.5, 0.38, 0.9], 30), scanZ: SCAN_REAR, cellsGlow: 0.3, driveFlow: 1, chargeFlow: 0, portOpen: 0, thermal: 0 },
