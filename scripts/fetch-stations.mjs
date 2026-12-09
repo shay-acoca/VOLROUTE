@@ -25,6 +25,7 @@ async function fetchFrom(url) {
 export function fromGeojsonseq(text) {
   const out = [];
   for (const raw of text.split('\n')) {
+    // oxlint-disable-next-line no-control-regex -- strips control characters from OSM text on purpose
     const line = raw.replace(/^\x1e/, '').trim();
     if (!line) continue;
     const f = JSON.parse(line);

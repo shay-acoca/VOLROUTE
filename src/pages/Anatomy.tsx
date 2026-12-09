@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { EvSchematic, type Part } from '../components/EvSchematic';
-import { Ev3D, reducedMotion, webglAvailable } from '../components/Ev3D';
-import type { PartId, Stage } from '../three/stage';
+import { CarViewer } from '../film/CarViewer';
+import { reducedMotion, webglAvailable } from '../film/Film';
+import type { PartId } from '../film/engine';
 import { PhotoFrame, useVehicle } from '../components/ui';
 import { PHOTOS, type Photo } from '../data/media';
 import { vehicleLabel } from '../data/vehicles';
@@ -29,15 +30,8 @@ export default function Anatomy() {
   }, []);
   const ch = CHAPTERS[active]!;
   const [gl, setGl] = useState(() => webglAvailable());
-  const stage = useRef<Stage | null>(null);
   const soc = vehicle ? 80 : 72;
   const goTo = (i: number) => refs.current[i]?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
-  useEffect(() => {
-    stage.current?.showPart(ch.id);
-  }, [ch.id]);
-  useEffect(() => {
-    stage.current?.setSoc(soc);
-  }, [soc]);
   return (
     <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
       <header className="pt-12">
@@ -49,16 +43,12 @@ export default function Anatomy() {
         <div className="sticky top-16 z-0 h-fit self-start pt-8">
           {gl ? (
             <>
-              <div className="panel relative aspect-[16/11] overflow-hidden bg-[radial-gradient(ellipse_at_50%_65%,rgba(57,132,255,0.18),transparent_65%)]">
-                <Ev3D
-                  interactive
-                  label={`Original 3D model of an electric car, ${ch.title} highlighted`}
-                  onReady={(s) => {
-                    stage.current = s;
-                    s.setSoc(soc);
-                    s.showPart(ch.id);
-                    s.onPick((p: PartId) => goTo(CHAPTERS.findIndex((c) => c.id === p)));
-                  }}
+              <div className="panel relative aspect-[16/11] overflow-hidden bg-[#030405]">
+                <CarViewer
+                  part={ch.id}
+                  soc={soc}
+                  label={`3D model of the VOLTROUTE GT concept, ${ch.title} shown through the body`}
+                  onPick={(p: PartId) => goTo(CHAPTERS.findIndex((c) => c.id === p))}
                   onFail={() => setGl(false)}
                 />
               </div>
@@ -69,7 +59,7 @@ export default function Anatomy() {
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-center text-xs text-titanium">Original 3D model of a generic electric car, not a specific model. Drag to turn it; click a part to open its chapter.</p>
+              <p className="mt-3 text-center text-xs text-titanium">VOLTROUTE GT concept (demo specification). Car model: “Car Concept” by Eric Chadwick, CC BY 4.0; platform modelled for VOLTROUTE. Drag to turn it; click a part to open its chapter.</p>
             </>
           ) : (
             <>

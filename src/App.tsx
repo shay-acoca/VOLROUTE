@@ -62,7 +62,7 @@ export function App() {
   return (
     <div className="min-h-svh pb-20 lg:pb-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn btn-primary">Skip to content</a>
-      <header className={`sticky top-0 z-40 border-b border-titanium/10 ${onHome ? 'bg-obsidian/70' : 'bg-obsidian/95'} backdrop-blur`}>
+      <header className={`sticky top-0 z-40 ${onHome ? 'border-b border-transparent bg-gradient-to-b from-[#030405]/90 via-[#030405]/40 to-transparent' : 'border-b border-titanium/10 bg-obsidian/95 backdrop-blur'}`}>
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:px-6">
           <Link to="/" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold tracking-[0.08em] sm:text-base sm:tracking-[0.18em]" aria-label="VOLTROUTE AI, home">
             <img src="/icon.svg" alt="" width={28} height={28} />

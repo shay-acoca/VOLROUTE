@@ -21,7 +21,8 @@
 - **אולם רכבים**: 22 גרסאות שנבדקו מול EV Database, השוואה, והמלצה שמדרגת רכבים לפי המרחק היומי, הנסיעות הארוכות והטעינה בבית, עם הנימוקים.
 - **סטודיו טעינה ביתית**: תשעה מצבי חניה עם תמונות, הספק המטען המתאים, ותצוגה מקדימה על תמונה שלכם שמעובדת בדפדפן.
 - **Volt AI**: עוזר מקומי מבוסס כללים לטווח, טעינה, נסיעות, שמירה על הסוללה, צריכה והתאמה. הוא מפרט מה הוא לא יכול לדעת.
-- **תלת־ממד בזמן אמת** (three.js): מודל רכב מקורי שמסתובב בגלילה ונעשה שקוף כדי להראות את הסוללה והמנועים.
+- **הסרט** (דף הבית): סרט תלת־ממד של עשר סצנות שהגלילה מניעה: רנטגן, תצוגה מפורקת, סוללה, נסיעה אמיתית בישראל ועצירת טעינה אמיתית. פרטים בסעיף *הסרט*.
+- **אנטומיה חשמלית**: אותו רכב בתלת־ממד חופשי, מערכת אחר מערכת.
 - אנגלית, עברית, צרפתית, רוסית וערבית, עם פריסה מימין לשמאל.
 
 ## טכנולוגיות
@@ -35,9 +36,11 @@
 | שכבה | טכנולוגיות |
 | --- | --- |
 | אפליקציה | React 19, TypeScript, Vite, React Router, Tailwind CSS 4 |
-| מפה ותלת־ממד | MapLibre GL עם אריחי OpenFreeMap, ‏three.js |
+| מפה ותלת־ממד | MapLibre GL עם אריחי OpenFreeMap, ‏three.js ‏(glTF + meshopt, עיבוד-אחר, השתקפויות) |
+| סרט | ציר זמן לגלילה ב-TypeScript, ‏Lenis, גופנים Archivo ו-JetBrains Mono |
 | נתונים | עמדות OpenStreetMap (עדכון שבועי), קטלוג רכבים שנבדק מול EV Database, ניתוב OSRM |
-| בדיקות ואחסון | Vitest, Playwright, GitHub Actions, Render (אתר סטטי) |
+| איכות | oxlint, ‏TypeScript strict, ‏Vitest, ‏Playwright |
+| אחסון | GitHub Actions, ‏Render (אתר סטטי) |
 
 ## איך זה עובד
 
@@ -47,18 +50,30 @@
 4. **הערכות.** `estimateCharge` נותן את הזמן והעלות עד 80%; ‏`quickTrip` ו-`planTrip` מעריכים את האנרגיה של נסיעה; ‏`recommendVehicles` ‏(`src/lib/insights.ts`) מדרג את הקטלוג רק לפי הנתונים שלו.
 5. **תצוגה.** הדפים מציגים את התוצאות עם תגית המקור. מחירים מוצגים רק אם הם ממופים ב-OpenStreetMap; אחרת משתמשים בתעריפי ברירת המחדל, שאפשר לערוך, ומסמנים אותם כהערכה. זמינות בזמן אמת אף פעם לא מוצגת כידועה.
 
+## הסרט (דף הבית)
+
+דף הבית נפתח בסרט של עשר סצנות שהגלילה מניעה, פריים אחר פריים, קדימה ואחורה: **The future is electric ← Designed to perform ← Beyond the surface ← Engineered from within ← The heart of electric power ← Reassembly ← Electric motion ← Intelligent routing ← Power up ← Never stop moving**, ומשם ללוח הבקרה ולשאר האפליקציה.
+
+- **תלת־ממד בזמן אמת, לא וידאו.** קנבס three.js אחד מציג את הרכב, את הפלטפורמה החשמלית ושלוש תפאורות (מעבדה שחורה, כביש לילי, תחנת טעינה). ‏`src/film/timeline.ts` הוא התסריט: כל ערך (מסלול מצלמה, אורות, מישור הלייזר, פירוק, מהירות, סוללה, מפה) הוא פונקציה טהורה של התקדמות הגלילה, ולכן גלילה אחורה מריצה את הסרט לאחור. הרציפות נבדקת בבדיקות יחידה.
+- **הרכב** הוא מודל glTF מפורט (‏“Car Concept” של Eric Chadwick, ‏CC BY 4.0, ‏Khronos glTF Sample Assets) שקיבל חומרים חדשים כקונספט VOLTROUTE GT: צבע טיטניום עם לכה, סיבי פחמן, עור, זכוכית שקופה, קליפרים כחולים, לוח מחוונים חשמלי, בלי לוגואים (`scripts/build-car.mjs`, ‏meshopt + WebP, ‏3MB). דלתות, מכסה מנוע, גלגלים, מושבים ופנלים הם חלקים נפרדים אמיתיים שהתצוגה המפורקת מרחיקה.
+- **הפלטפורמה החשמלית** בנויה בקוד בקנה מידה אמיתי (`src/film/powertrain.ts`): כ-1,090 תאי 4680 ‏(218s5p), פסי צבירה, לוח קירור, BMS, שתי יחידות הנעה עם סטטור, סיכות נחושת ורוטור בחתך, ממירים, צירים, מתלה משולשים כפולים, קורות אלומיניום, רדיאטור ומעגל קירור, וכבלי מתח גבוה כתומים עם זרם שזורם בהם.
+- **הסיפור אמיתי כשאפשר:** הנסיעה היא מסלול הכביש של OSRM מתל אביב לראש פינה, העצירה היא עמדת Afcon EV בכרמיאל כפי שמופתה ב-OpenStreetMap ‏(4 × CCS2, ‏180 קילוואט), וההחלטה, הסוללה בהגעה וזמן הטעינה מחושבים בפונקציות של האפליקציה (`src/film/story.ts`). כל מה שנוגע לרכב עצמו הוא **נתוני הדגמה** ומסומן כך על המסך.
+- **בכל מכשיר:** רמות איכות עם ירידה אוטומטית כשהפריימים איטיים, כפתור *מצב קל*, מסגור מותאם למסכים לאורך, גלילה חלקה עם Lenis, ותמונה סטטית לכל סצנה (`public/film`) שמוצגת בזמן הטעינה, בלי WebGL או כשהמערכת מבקשת פחות אנימציות. גרסת טקסט של הסרט זמינה לקוראי מסך, וכפתור *דלג על הסרט* מוביל ישר לאפליקציה.
+- **אנטומיה חשמלית** (`/anatomy`) משתמשת באותו רכב בתצוגה חופשית: גוררים כדי לסובב, לוחצים על מערכת כדי לפתוח את הפרק שלה.
+
 ## ארכיטקטורה
 
 </div>
 
 ```
 src/
-├── pages/        Home, Dashboard, MapPage, RoutePlanner, Vehicles, HomeCharging, Assistant, …
-├── components/   UI kit (battery gauge, data tags, photo frames), 3D canvas, schematic
+├── film/         the home film: script (timeline), car, electric platform, sets, renderer, overlays, map scene
+├── pages/        Home, Dashboard, MapPage, RoutePlanner, Vehicles, HomeCharging, Assistant, Anatomy, …
+├── components/   UI kit (battery gauge, data tags, photo frames), schematic
 ├── lib/          pure functions: compatibility, reach, charge time and cost, trips, recommendations, assistant rules
-├── data/         vehicle catalogue, cities, home chargers, licensed photos with credits
-└── three/        the 3D car built in code, camera keyframes
-scripts/          station extraction from OpenStreetMap
+└── data/         vehicle catalogue, cities, home chargers, licensed photos with credits
+public/models/    the car (glTF, meshopt + WebP)       public/film/   one still per scene
+scripts/          station extraction from OpenStreetMap, car model build, film stills capture
 ```
 
 <div dir="rtl">
@@ -73,6 +88,8 @@ scripts/          station extraction from OpenStreetMap
 npm ci
 npm run dev          # http://localhost:5173
 npm run data         # optional: refresh the stations from OpenStreetMap
+npm run model        # optional: rebuild public/models/voltroute-gt.glb from the Khronos source
+npm run stills       # optional: re-render the film stills (needs `vite preview` running)
 ```
 
 <div dir="rtl">
@@ -84,10 +101,11 @@ npm run data         # optional: refresh the stations from OpenStreetMap
 </div>
 
 ```bash
+npm run lint         # oxlint
 npm run typecheck
-npm test             # 36 unit tests: calculators, recommendations, trip check, 3D keyframes
+npm test             # 41 unit tests: calculators, recommendations, trip check, film script and story
 npm run build
-npm run test:e2e     # 25 Playwright tests, desktop and mobile emulation
+npm run test:e2e     # 27 Playwright tests, desktop and mobile emulation, WebGL in software
 ```
 
 <div dir="rtl">
@@ -96,9 +114,9 @@ npm run test:e2e     # 25 Playwright tests, desktop and mobile emulation
 
 ## מצב הפרויקט
 
-**אפליקציה עובדת, גרסה 2, באוויר.** כתבתי את האפיון, בחרתי את מקורות הנתונים ובדקתי את התוצאות; עוזרי קוד מבוססי AI עזרו לכתוב ולבדוק חלק גדול מהקוד. אני עובר על כל שינוי ויכול להסביר כל חלק.
+**אפליקציה עובדת, גרסה 3: הסרט.** כתבתי את האפיון, בחרתי את מקורות הנתונים ובדקתי את התוצאות; עוזרי קוד מבוססי AI עזרו לכתוב ולבדוק חלק גדול מהקוד. אני עובר על כל שינוי ויכול להסביר כל חלק.
 
-מגבלות ידועות: הכיסוי תלוי במה שמופה ב-OpenStreetMap, מחירים ידועים לעיתים רחוקות וזמינות אף פעם; נתוני הרכבים הם של הגרסאות האירופיות; רכב התלת־ממד הוא מודל גנרי מקורי, לא דגם מסוים. לאפליקציה אין קשר לאף יצרן או רשת טעינה.
+מגבלות ידועות: הכיסוי תלוי במה שמופה ב-OpenStreetMap, מחירים ידועים לעיתים רחוקות וזמינות אף פעם; נתוני הרכבים הם של הגרסאות האירופיות; רכב הסרט הוא קונספט המבוסס על מודל ברישיון CC BY 4.0 (עם קרדיט על המסך ובדף Credits) והנתונים שלו הם נתוני הדגמה; התלת־ממד רץ בזמן אמת, ולכן המראה תלוי במכשיר (בלי WebGL מוצגות תמונות סטטיות). לאפליקציה אין קשר לאף יצרן או רשת טעינה.
 
 ## דמו חי
 

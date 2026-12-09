@@ -18,6 +18,7 @@ maplibregl.setWorkerUrl(workerUrl);
 const STYLE = 'https://tiles.openfreemap.org/styles/dark';
 const COLORS: Record<string, string> = { compatible: '#39D98A', limited: '#3984FF', conditional: '#F5B14C', incompatible: '#FF5D5D', unknown: '#C3CBD4' };
 const DEFAULT_HERE = { ...CITIES[1]!, label: 'Tel Aviv' };
+const NO_STATIONS: Station[] = [];
 
 export default function MapPage() {
   const { t } = useT();
@@ -42,7 +43,7 @@ export default function MapPage() {
   const [road, setRoad] = useState<Map<string, { km: number; minutes: number }>>();
   useEffect(() => setRoad(undefined), [here]);
 
-  const all = stations.status === 'ready' ? stations.data.stations : [];
+  const all = useMemo(() => (stations.status === 'ready' ? stations.data.stations : NO_STATIONS), [stations]);
   const operators = useMemo(() => [...new Set(all.map(operatorOf))].sort(), [all]);
 
   const filtered = useMemo(() => {
@@ -223,6 +224,10 @@ function StationMap({ stations, vehicle, here, selected, onSelect }: { stations:
   const [failed, setFailed] = useState('');
   const [ready, setReady] = useState(false);
   const [tilt, setTilt] = useState(true);
+  const select = useRef(onSelect);
+  useEffect(() => {
+    select.current = onSelect;
+  }, [onSelect]);
 
   useEffect(() => {
     if (!box.current) return;
@@ -262,7 +267,7 @@ function StationMap({ stations, vehicle, here, selected, onSelect }: { stations:
       m.addLayer({ id: 'clusters', type: 'circle', source: 'stations', filter: ['has', 'point_count'], paint: { 'circle-color': '#3984FF', 'circle-opacity': 0.85, 'circle-radius': ['step', ['get', 'point_count'], 14, 20, 18, 100, 24] } });
       m.addLayer({ id: 'count', type: 'symbol', source: 'stations', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12 }, paint: { 'text-color': '#ffffff' } });
       m.addLayer({ id: 'points', type: 'circle', source: 'stations', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['get', 'color'], 'circle-radius': ['case', ['get', 'dc'], 7, 5], 'circle-stroke-color': '#080A0C', 'circle-stroke-width': 1.5 } });
-      m.on('click', 'points', (e: maplibregl.MapLayerMouseEvent) => { const id = e.features?.[0]?.properties?.id; if (id) onSelect(String(id)); });
+      m.on('click', 'points', (e: maplibregl.MapLayerMouseEvent) => { const id = e.features?.[0]?.properties?.id; if (id) select.current(String(id)); });
       m.on('click', 'clusters', (e: maplibregl.MapLayerMouseEvent) => { const f = e.features?.[0]; if (f) m.easeTo({ center: (f.geometry as unknown as { coordinates: [number, number] }).coordinates, zoom: m.getZoom() + 2 }); });
       for (const l of ['points', 'clusters']) {
         m.on('mouseenter', l, () => (m.getCanvas().style.cursor = 'pointer'));

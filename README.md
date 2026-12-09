@@ -19,7 +19,8 @@ Charger maps list sockets, not answers. VOLTROUTE AI starts from your car and it
 - **Vehicle showroom**: 22 versions checked against EV Database, comparison, and a recommendation that ranks cars for your daily distance, long trips and home charging, with the reasons.
 - **Home charging studio**: nine parking situations shown with photos, the charger power that fits, and a preview on your own photo processed in the browser.
 - **Volt AI**: a local, rule-based assistant for range, charging, trips, battery care, consumption and compatibility. It lists what it cannot know.
-- **Real-time 3D** (three.js): an original car model that turns as you scroll and becomes see-through to show the battery and motors.
+- **The film** (home): a ten-scene, scroll-driven 3D film of an electric car: x-ray, exploded view, battery, a real trip across Israel, a real charging stop. See *The film* below.
+- **Electric Anatomy**: the same car in free-look 3D, system by system.
 - English, Hebrew, French, Russian and Arabic, with right-to-left layout.
 
 ## Tech stack
@@ -29,9 +30,11 @@ Charger maps list sockets, not answers. VOLTROUTE AI starts from your car and it
 | Layer | What is used |
 | --- | --- |
 | Application | React 19, TypeScript, Vite, React Router, Tailwind CSS 4 |
-| Map and 3D | MapLibre GL with OpenFreeMap tiles, three.js |
+| Map and 3D | MapLibre GL with OpenFreeMap tiles, three.js (glTF + meshopt, post-processing, planar reflections) |
+| Film | Scroll timeline in TypeScript, Lenis smooth scrolling, Archivo and JetBrains Mono fonts |
 | Data | OpenStreetMap stations (weekly refresh), vehicle catalogue checked against EV Database, OSRM routing |
-| Tests and hosting | Vitest, Playwright, GitHub Actions, Render (static site) |
+| Quality | oxlint, TypeScript strict, Vitest, Playwright |
+| Hosting | GitHub Actions, Render (static site) |
 
 ## How it works
 
@@ -41,16 +44,29 @@ Charger maps list sockets, not answers. VOLTROUTE AI starts from your car and it
 4. **Estimates.** `estimateCharge` gives the time and cost to 80 %; `quickTrip` and `planTrip` estimate the energy of a trip; `recommendVehicles` (`src/lib/insights.ts`) ranks the catalogue using only its own figures.
 5. **Display.** The pages show these results with their source tag. Prices are shown only when mapped on OpenStreetMap; otherwise the default tariffs you can edit are used and labelled as an estimate. Live availability is never shown as known.
 
+## The film (home page)
+
+The home page opens with a ten-scene film that the scroll drives, frame by frame, forwards and backwards: **The future is electric → Designed to perform → Beyond the surface → Engineered from within → The heart of electric power → Reassembly → Electric motion → Intelligent routing → Power up → Never stop moving**, ending on the dashboard and the rest of the app.
+
+- **Real-time 3D, not videos.** One three.js canvas renders the car, its electric platform and three sets (black lab, night road, charging hub). `src/film/timeline.ts` is the script: every value (camera spline, lights, x-ray plane, explode amount, speed, battery, map) is a pure function of the scroll progress, so scrolling back rewinds the film. It is unit-tested for continuity and NaN.
+- **The car** is a detailed glTF model (“Car Concept” by Eric Chadwick, CC BY 4.0, Khronos glTF Sample Assets) re-materialised as the VOLTROUTE GT concept: liquid-titanium clearcoat paint, carbon weave, leather, transmissive glass, blue calipers, an electric instrument cluster, logos removed (`scripts/build-car.mjs`, meshopt + WebP, 3 MB). Doors, hood, wheels, seats and panels are real separate parts, which the exploded view moves apart.
+- **The electric platform** is modelled in code at real scale (`src/film/powertrain.ts`): about 1 090 cells in 4680 format (218s5p, instanced), busbars, cooling plate and cross-members, BMS board, two drive units with a stator, copper hairpins and a rotor that the cutaway opens, inverters, half shafts, double-wishbone suspension with coil-overs, aluminium rails, a radiator and coolant loop, and orange high-voltage cables with current flowing in them.
+- **Look:** studio light rig rendered into a reflection cube, planar floor reflections, analytic contact shadows, ACES tone mapping, bloom, light grain; the x-ray is a laser plane that clips the paint and reveals a Fresnel shell.
+- **The story is real where it can be:** the trip is the OSRM road route Tel Aviv → Rosh Pina (131 km to the stop), the stop is the Afcon EV station in Karmiel as mapped on OpenStreetMap (4 × CCS2, 180 kW), and the decision, arrival level and charge time come from the app's own functions (`src/film/story.ts`). The map scene is MapLibre with OpenFreeMap tiles. Everything about the car itself is **demo data** and is labelled so on screen.
+- **Every device:** quality tiers (reflections, bloom, resolution) with an automatic step down when frames get slow, a *Lite mode* switch, framing adapted to portrait screens, Lenis smooth scrolling, and a still per scene (`public/film`, rendered by `scripts/capture-film.mjs`) shown while the 3D loads, without WebGL, or when the system asks for reduced motion. A text version of the film is available to screen readers, and a *Skip the film* button goes straight to the app.
+- **Electric Anatomy** (`/anatomy`) reuses the same car in free-look: drag to turn it, click a system to open its chapter.
+
 ## Architecture
 
 ```
 src/
-├── pages/        Home, Dashboard, MapPage, RoutePlanner, Vehicles, HomeCharging, Assistant, …
-├── components/   UI kit (battery gauge, data tags, photo frames), 3D canvas, schematic
+├── film/         the home film: script (timeline), car, electric platform, sets, renderer, overlays, map scene
+├── pages/        Home, Dashboard, MapPage, RoutePlanner, Vehicles, HomeCharging, Assistant, Anatomy, …
+├── components/   UI kit (battery gauge, data tags, photo frames), schematic
 ├── lib/          pure functions: compatibility, reach, charge time and cost, trips, recommendations, assistant rules
-├── data/         vehicle catalogue, cities, home chargers, licensed photos with credits
-└── three/        the 3D car built in code, camera keyframes
-scripts/          station extraction from OpenStreetMap
+└── data/         vehicle catalogue, cities, home chargers, licensed photos with credits
+public/models/    the car (glTF, meshopt + WebP)       public/film/   one still per scene
+scripts/          station extraction from OpenStreetMap, car model build, film stills capture
 ```
 
 The calculators in `src/lib` have no UI code, so they are unit-tested on their own.
@@ -61,6 +77,8 @@ The calculators in `src/lib` have no UI code, so they are unit-tested on their o
 npm ci
 npm run dev          # http://localhost:5173
 npm run data         # optional: refresh the stations from OpenStreetMap
+npm run model        # optional: rebuild public/models/voltroute-gt.glb from the Khronos source
+npm run stills       # optional: re-render the film stills (needs `vite preview` running, see the script)
 ```
 
 No environment variables are needed.
@@ -68,19 +86,20 @@ No environment variables are needed.
 ## Testing
 
 ```bash
+npm run lint         # oxlint
 npm run typecheck
-npm test             # 36 unit tests: calculators, recommendations, trip check, 3D keyframes
+npm test             # 41 unit tests: calculators, recommendations, trip check, film script and story
 npm run build
-npm run test:e2e     # 25 Playwright tests, desktop and mobile emulation
+npm run test:e2e     # 27 Playwright tests, desktop and mobile emulation, WebGL in software
 ```
 
 CI runs all of them on every push. The end-to-end tests include a check that every page fits a phone screen without horizontal scrolling.
 
 ## Project status
 
-**Working application, version 2, deployed.** I wrote the brief, chose the data sources and checked the results; AI coding assistants helped write and test much of the code. I review every change and can explain each part.
+**Working application, version 3: the film.** I wrote the brief, chose the data sources and checked the results; AI coding assistants helped write and test much of the code. I review every change and can explain each part.
 
-Known limits: coverage is whatever OpenStreetMap has mapped, prices are rarely known and availability never; vehicle figures are for European versions; the 3D car is an original generic model, not a specific make. The app has no affiliation with any manufacturer or charging network.
+Known limits: coverage is whatever OpenStreetMap has mapped, prices are rarely known and availability never; vehicle figures are for European versions; the film car is a concept based on a CC BY 4.0 model (credited on screen and on the Credits page) and its figures are demo data; the 3D runs in real time, so its look depends on the device (stills replace it without WebGL). The app has no affiliation with any manufacturer or charging network.
 
 ## Live demo
 

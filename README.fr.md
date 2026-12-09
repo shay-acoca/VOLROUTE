@@ -19,7 +19,8 @@ Les cartes de bornes listent des prises, pas des réponses. VOLTROUTE AI part de
 - **Showroom** : 22 versions vérifiées sur EV Database, comparateur, et une recommandation qui classe les voitures selon votre distance quotidienne, vos longs trajets et la recharge à domicile, avec les raisons.
 - **Studio de recharge à domicile** : neuf situations de stationnement illustrées par des photos, la puissance de borne adaptée, et un aperçu sur votre propre photo, traitée dans le navigateur.
 - **Volt AI** : un assistant local à base de règles pour l'autonomie, la recharge, les trajets, l'entretien de la batterie, la consommation et la compatibilité. Il indique ce qu'il ne peut pas savoir.
-- **3D en temps réel** (three.js) : un modèle de voiture original qui tourne au défilement et devient transparent pour montrer la batterie et les moteurs.
+- **Le film** (accueil) : un film 3D en dix scènes piloté par le défilement : rayons X, vue éclatée, batterie, un vrai trajet en Israël, un vrai arrêt de recharge. Voir *Le film* plus bas.
+- **Anatomie électrique** : la même voiture en 3D libre, système par système.
 - Anglais, hébreu, français, russe et arabe, avec mise en page de droite à gauche.
 
 ## Technologies
@@ -29,9 +30,11 @@ Les cartes de bornes listent des prises, pas des réponses. VOLTROUTE AI part de
 | Partie | Technologies |
 | --- | --- |
 | Application | React 19, TypeScript, Vite, React Router, Tailwind CSS 4 |
-| Carte et 3D | MapLibre GL avec les tuiles OpenFreeMap, three.js |
+| Carte et 3D | MapLibre GL avec les tuiles OpenFreeMap, three.js (glTF + meshopt, post-traitement, reflets plans) |
+| Film | Timeline de défilement en TypeScript, défilement fluide Lenis, polices Archivo et JetBrains Mono |
 | Données | Stations OpenStreetMap (mise à jour hebdomadaire), catalogue de véhicules vérifié sur EV Database, itinéraires OSRM |
-| Tests et hébergement | Vitest, Playwright, GitHub Actions, Render (site statique) |
+| Qualité | oxlint, TypeScript strict, Vitest, Playwright |
+| Hébergement | GitHub Actions, Render (site statique) |
 
 ## Fonctionnement
 
@@ -41,16 +44,29 @@ Les cartes de bornes listent des prises, pas des réponses. VOLTROUTE AI part de
 4. **Les estimations.** `estimateCharge` donne le temps et le coût jusqu'à 80 % ; `quickTrip` et `planTrip` estiment l'énergie d'un trajet ; `recommendVehicles` (`src/lib/insights.ts`) classe le catalogue en n'utilisant que ses propres chiffres.
 5. **L'affichage.** Les pages montrent ces résultats avec leur étiquette de source. Les prix ne sont affichés que s'ils sont renseignés dans OpenStreetMap ; sinon, les tarifs par défaut, modifiables, sont utilisés et signalés comme estimation. La disponibilité en direct n'est jamais présentée comme connue.
 
+## Le film (page d'accueil)
+
+La page d'accueil s'ouvre sur un film en dix scènes piloté par le défilement, image par image, dans les deux sens : **The future is electric → Designed to perform → Beyond the surface → Engineered from within → The heart of electric power → Reassembly → Electric motion → Intelligent routing → Power up → Never stop moving**, jusqu'au tableau de bord et au reste de l'application.
+
+- **De la 3D en temps réel, pas des vidéos.** Un seul canvas three.js affiche la voiture, sa plateforme électrique et trois décors (laboratoire noir, route de nuit, station de recharge). `src/film/timeline.ts` est le scénario : chaque valeur (trajectoire de caméra, lumières, nappe laser, éclatement, vitesse, batterie, carte) est une fonction pure de la progression du défilement ; remonter rembobine donc le film. Sa continuité est vérifiée par des tests unitaires.
+- **La voiture** est un modèle glTF détaillé (« Car Concept » d'Eric Chadwick, CC BY 4.0, Khronos glTF Sample Assets) repris en concept VOLTROUTE GT : peinture titane vernie, tissage carbone, cuir, vitrage transmissif, étriers bleus, combiné d'instruments électrique, logos retirés (`scripts/build-car.mjs`, meshopt + WebP, 3 Mo). Portes, capot, roues, sièges et panneaux sont de vraies pièces séparées, que la vue éclatée écarte.
+- **La plateforme électrique** est modélisée en code à l'échelle réelle (`src/film/powertrain.ts`) : environ 1 090 cellules au format 4680 (218s5p, instanciées), barres de liaison, plaque de refroidissement, traverses, carte BMS, deux groupes motopropulseurs avec stator, épingles de cuivre et rotor ouverts en coupe, onduleurs, demi-arbres, suspension à double triangle avec combinés, longerons aluminium, radiateur et circuit de refroidissement, et câbles haute tension orange parcourus par le courant.
+- **Le rendu :** éclairage de studio capturé dans un cube de réflexion, reflets plans au sol, ombres de contact analytiques, tone mapping ACES, bloom, léger grain ; les rayons X sont une nappe laser qui découpe la peinture et révèle une coque en Fresnel.
+- **Une histoire réelle quand c'est possible :** le trajet est l'itinéraire routier OSRM Tel-Aviv → Rosh Pina (131 km jusqu'à l'arrêt), l'arrêt est la station Afcon EV de Karmiel cartographiée sur OpenStreetMap (4 × CCS2, 180 kW), et la décision, le niveau à l'arrivée et le temps de recharge viennent des fonctions de l'application (`src/film/story.ts`). La scène de carte utilise MapLibre et les tuiles OpenFreeMap. Tout ce qui concerne la voiture elle-même est une **donnée de démonstration**, signalée comme telle à l'écran.
+- **Sur tous les appareils :** niveaux de qualité (reflets, bloom, résolution) avec baisse automatique si les images ralentissent, bouton *Mode allégé*, cadrage adapté aux écrans verticaux, défilement fluide Lenis, et une image fixe par scène (`public/film`, rendue par `scripts/capture-film.mjs`) affichée pendant le chargement, sans WebGL ou quand le système demande moins d'animations. Une version texte du film est lue par les lecteurs d'écran, et le bouton *Passer le film* mène directement à l'application.
+- **Anatomie électrique** (`/anatomy`) réutilise la même voiture en vue libre : faites-la tourner, cliquez sur un système pour ouvrir son chapitre.
+
 ## Architecture
 
 ```
 src/
-├── pages/        Home, Dashboard, MapPage, RoutePlanner, Vehicles, HomeCharging, Assistant, …
-├── components/   kit d'interface (jauge de batterie, étiquettes de source, photos), canvas 3D, schéma
+├── film/         le film d'accueil : scénario (timeline), voiture, plateforme électrique, décors, rendu, textes, scène de carte
+├── pages/        Home, Dashboard, MapPage, RoutePlanner, Vehicles, HomeCharging, Assistant, Anatomy, …
+├── components/   kit d'interface (jauge, étiquettes de source, photos), schéma
 ├── lib/          fonctions pures : compatibilité, portée, temps et coût de recharge, trajets, recommandations, règles de l'assistant
-├── data/         catalogue de véhicules, villes, bornes domestiques, photos sous licence avec crédits
-└── three/        la voiture 3D construite en code, images-clés de la caméra
-scripts/          extraction des stations depuis OpenStreetMap
+└── data/         catalogue de véhicules, villes, bornes domestiques, photos sous licence
+public/models/    la voiture (glTF, meshopt + WebP)    public/film/   une image fixe par scène
+scripts/          extraction des stations OpenStreetMap, préparation du modèle, capture des images du film
 ```
 
 Les calculs de `src/lib` ne contiennent aucun code d'interface : ils sont testés seuls.
@@ -61,6 +77,8 @@ Les calculs de `src/lib` ne contiennent aucun code d'interface : ils sont testé
 npm ci
 npm run dev          # http://localhost:5173
 npm run data         # facultatif : mettre à jour les stations depuis OpenStreetMap
+npm run model        # facultatif : reconstruire public/models/voltroute-gt.glb depuis la source Khronos
+npm run stills       # facultatif : refaire les images fixes du film (avec `vite preview` lancé, voir le script)
 ```
 
 Aucune variable d'environnement n'est nécessaire.
@@ -68,19 +86,20 @@ Aucune variable d'environnement n'est nécessaire.
 ## Tests
 
 ```bash
+npm run lint         # oxlint
 npm run typecheck
-npm test             # 36 tests unitaires : calculs, recommandations, vérification de trajet, images-clés 3D
+npm test             # 41 tests unitaires : calculs, recommandations, trajets, scénario et histoire du film
 npm run build
-npm run test:e2e     # 25 tests Playwright, ordinateur et émulation mobile
+npm run test:e2e     # 27 tests Playwright, ordinateur et mobile émulé, WebGL logiciel
 ```
 
 La CI les lance tous à chaque push. Les tests de bout en bout vérifient aussi que chaque page tient sur un écran de téléphone sans défilement horizontal.
 
 ## État du projet
 
-**Application fonctionnelle, version 2, en ligne.** J'ai rédigé le cahier des charges, choisi les sources de données et vérifié les résultats ; des assistants de code IA ont aidé à écrire et tester une grande partie du code. Je relis chaque changement et je peux expliquer chaque partie.
+**Application fonctionnelle, version 3 : le film.** J'ai rédigé le cahier des charges, choisi les sources de données et vérifié les résultats ; des assistants de code IA ont aidé à écrire et tester une grande partie du code. Je relis chaque changement et je peux expliquer chaque partie.
 
-Limites connues : la couverture dépend de ce qui est cartographié dans OpenStreetMap, les prix sont rarement connus et la disponibilité jamais ; les chiffres des véhicules concernent les versions européennes ; la voiture 3D est un modèle générique original, pas une marque précise. L'application n'est affiliée à aucun constructeur ni réseau de recharge.
+Limites connues : la couverture dépend de ce qui est cartographié dans OpenStreetMap, les prix sont rarement connus et la disponibilité jamais ; les chiffres des véhicules concernent les versions européennes ; la voiture du film est un concept basé sur un modèle CC BY 4.0 (crédité à l'écran et sur la page Credits) et ses chiffres sont des données de démonstration ; la 3D tourne en temps réel, son rendu dépend donc de l'appareil (des images fixes la remplacent sans WebGL). L'application n'est affiliée à aucun constructeur ni réseau de recharge.
 
 ## Démo en ligne
 
