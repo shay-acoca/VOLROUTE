@@ -85,6 +85,13 @@ export function ask(question: string, ctx: AssistantContext): Answer {
     const g = batteryGuides(v).find((x) => x.id === 'heat')!;
     return { intent: 'heat', text: [g.body], links: [{ label: 'Battery Intelligence', to: '/battery' }] };
   }
+  if (has(q, ['fast charg', 'dc charg', 'supercharg', 'recharge rapide', 'charge rapide', 'טעינה מהירה'])) {
+    const dc = v ? `Your ${v.model} accepts up to ${v.dcKw} kW DC through ${v.dcConnector.toUpperCase()}${v.dc1080Min ? `; 10 → 80 % takes about ${v.dc1080Min} min in good conditions` : ''}.` : 'Select your car to see its DC limit and connector.';
+    return { intent: 'fast', text: ['Fast (DC) charging feeds the battery directly, bypassing the car’s on-board AC charger. The power you get is the lower of the station’s and the car’s limits, and it follows a curve: highest at a low level, then tapering above ~80 % to protect the cells. That is why the app times charges to 80 %.', dc, 'A battery that is very cold or very hot also charges more slowly.'], links: [{ label: 'Charging Map', to: '/map' }, { label: 'Battery Intelligence', to: '/battery' }] };
+  }
+  if (has(q, ['film', 'simulation', '3d', 'launch demo', 'animation', 'הדמיה', 'סימולציה'])) {
+    return { intent: 'film', text: ['The home page film is driven by your scroll: scroll down to play it, up to rewind. The Sound button turns on the synthesised audio (drive, air, charger) and its volume; Lite mode lowers the 3D quality on slower devices; Skip the film goes straight to the app.', 'After the film, press and hold the 0–100 km/h button: speed, battery power and energy are computed from the concept car’s demo figures. Electric Anatomy lets you turn the car freely and open each system.', 'The film car is a concept: its figures are demo data, not measurements.'], links: [{ label: 'Play the film', to: '/' }, { label: 'Electric Anatomy', to: '/anatomy' }] };
+  }
   if (has(q, ['slow', 'lent', 'איטי'])) {
     return { intent: 'slow', text: ['Charging can be slow because of: the car’s maximum AC power (a 22 kW post gives an 11 kW car only 11 kW), a high charge level (DC slows down above ~80%), a cold or hot battery, a charger shared with another car, or a lower-power station than expected.', 'If it stays slow on several stations, contact your service centre.'] };
   }
@@ -93,7 +100,7 @@ export function ask(question: string, ctx: AssistantContext): Answer {
     const due = careStatus(new Date(), ctx.odometerKm, ctx.careLog ?? {}).filter((c: CareStatus) => c.state === 'due' || c.state === 'soon');
     return { intent: 'care', text: [due.length ? `Coming up: ${due.map((d) => `${d.item.title} (${d.detail})`).join(', ')}.` : 'Nothing is due from the dates you entered. Add your last service dates in Vehicle Care to get reminders.', 'Your manufacturer’s schedule always takes priority.'], links: [{ label: 'Vehicle Care', to: '/care' }] };
   }
-  return { intent: 'help', text: ['I can help with: finding a compatible charger near you (“I have 12% battery”), compatibility, “Can I reach Eilat?”, choosing and placing a home charger, why the battery drains, improving range, summer battery care, slow charging and maintenance.', 'Local mode: answers come from VoltRoute’s data and calculators, without an online AI.'] };
+  return { intent: 'help', text: ['I can help with: finding a compatible charger near you (“I have 12% battery”), compatibility, “Can I reach Eilat?”, choosing and placing a home charger, why the battery drains, improving range, summer battery care, slow and fast charging, maintenance, and how to use the 3D film.', 'Local mode: answers come from VoltRoute’s data and calculators, without an online AI.'] };
 }
 
 /**
