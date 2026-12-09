@@ -22,21 +22,19 @@ const size = SIZES[kind];
 // [scene, from, to, seconds]: one move per scene, hard cuts between them
 const SEGMENTS = {
   desktop: [
-    ['intro', 0.3, 0.78, 1.6],
-    ['design', 0.12, 0.5, 1.4],
-    ['xray', 0.12, 0.72, 1.7],
-    ['explode', 0.25, 0.8, 1.7],
-    ['battery', 0.3, 0.68, 1.3],
-    ['motion', 0.18, 0.55, 1.4],
-    ['powerup', 0.4, 0.86, 1.5],
+    ['intro', 0.3, 0.78, 1.3],
+    ['design', 0.3, 0.6, 1.9],
+    ['xray', 0.12, 0.72, 1.5],
+    ['explode', 0.25, 0.8, 1.4],
+    ['battery', 0.3, 0.68, 1.1],
+    ['powerup', 0.4, 0.86, 1.4],
   ],
   mobile: [
-    ['intro', 0.35, 0.75, 1.4],
-    ['xray', 0.15, 0.7, 1.6],
-    ['explode', 0.3, 0.8, 1.6],
-    ['battery', 0.3, 0.65, 1.2],
-    ['motion', 0.2, 0.55, 1.3],
-    ['powerup', 0.45, 0.86, 1.5],
+    ['intro', 0.35, 0.75, 1.2],
+    ['design', 0.3, 0.6, 1.6],
+    ['xray', 0.15, 0.7, 1.4],
+    ['explode', 0.3, 0.8, 1.4],
+    ['powerup', 0.45, 0.86, 1.4],
   ],
 }[kind];
 
@@ -55,14 +53,38 @@ if (process.env.LAVAPIPE) {
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, env, args });
 const mobile = kind === 'mobile';
 const page = await browser.newPage({ viewport: size.viewport, deviceScaleFactor: size.scale, hasTouch: mobile, isMobile: mobile });
-await page.addInitScript(() => sessionStorage.setItem('voltroute:intro', '1'));
 await page.route(/openfreemap|router\.project-osrm|overpass/, (r) => r.abort());
+// the opening sweep, frame by frame: its CSS animation is paused and moved by hand; the timer that
+// ends it is held back until the frames are taken
+await page.addInitScript(() => {
+  const st = window.setTimeout;
+  window.setTimeout = ((fn, ms, ...a) => (ms === 1900 ? 0 : st(fn, ms, ...a)));
+});
 await page.goto(`${base}/?capture&quality=high`);
+let n = 0;
+const sweepFrames = Math.round(1.5 * FPS);
+if (await page.getByTestId('intro').count()) {
+  await page.waitForFunction(() => { const i = document.querySelector('img[src="/film/00-start.webp"]'); return !i || i.complete; }, null, { timeout: 30000 }).catch(() => {});
+  await page.evaluate(() => document.fonts.ready);
+  for (let i = 0; i < sweepFrames; i++) {
+    const t = 0.15 + (1.6 * i) / (sweepFrames - 1);
+    await page.evaluate((t) => {
+      for (const a of document.getAnimations()) {
+        if (!String(a.animationName || '').startsWith('sweep')) continue;
+        a.pause();
+        a.currentTime = t * 1000;
+      }
+    }, t);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.screenshot({ path: `${frames}/${String(n).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 });
+    n++;
+  }
+  await page.getByTestId('intro').click();
+}
 await page.waitForFunction(() => document.querySelector('[data-testid="ev3d"]')?.dataset.ready === 'true', null, { timeout: 240_000 });
 await page.evaluate(() => document.fonts.ready);
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-let n = 0;
 const t0 = Date.now();
 for (const [scene, from, to, secs] of SEGMENTS) {
   const count = Math.round(secs * FPS);
