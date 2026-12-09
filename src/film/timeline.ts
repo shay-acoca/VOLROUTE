@@ -77,9 +77,10 @@ export const CAMERA: CamKey[] = [
   { at: ['intro', 0], pos: [2.1, 0.66, 5.0], target: [0.5, 0.6, 2.05], fov: 19, shift: [0.04, -0.02] },
   { at: ['intro', 0.55], pos: [2.7, 0.72, 5.3], target: [0.25, 0.55, 1.0], fov: 27, shift: [0.1, -0.12] },
   { at: ['intro', 1], pos: [4.9, 1.1, 5.4], target: [0, 0.5, 0.25], fov: 30, shift: [0.08, -0.06] },
-  { at: ['design', 0.32], pos: [6.6, 0.85, 0.5], target: [0, 0.5, 0.2], fov: 28, shift: [0.12, 0.1] },
-  { at: ['design', 0.62], pos: [3.4, 1.05, -5.4], target: [0, 0.5, -0.2], fov: 30, shift: [0.08, 0.06] },
-  { at: ['design', 0.84], pos: [2.7, 0.62, 3.35], target: [0.95, 0.4, 1.45], fov: 28, shift: [0.04, -0.04], fit: 0.6 },
+  // the wind tunnel: the camera holds the profile (slowly closing in) while the wind rises
+  { at: ['design', 0.22], pos: [6.9, 0.88, 0.55], target: [0, 0.5, 0.2], fov: 28, shift: [0.12, 0.1] },
+  { at: ['design', 0.6], pos: [6.3, 0.8, 0.45], target: [0, 0.5, 0.2], fov: 28, shift: [0.12, 0.1] },
+  { at: ['design', 0.82], pos: [2.7, 0.62, 3.35], target: [0.95, 0.4, 1.45], fov: 28, shift: [0.04, -0.04], fit: 0.6 },
   { at: ['design', 1], pos: [3.4, 2.2, 5.2], target: [0, 0.45, 0.35], fov: 30, shift: [0.08, 0.06] },
   { at: ['xray', 0.18], pos: [7.0, 1.55, 0.35], target: [0, 0.5, 0.2], fov: 30, shift: [0.1, 0.1] },
   { at: ['xray', 0.78], pos: [7.0, 1.6, 0.25], target: [0, 0.5, 0.15], fov: 30, shift: [0.06, 0.06] },
@@ -165,6 +166,12 @@ export interface FilmState {
   hub: number;
   /** wind-tunnel streamlines */
   airflow: number;
+  /** wind tunnel on screen (streaks, the giant figure, the wind readout), 0..1 */
+  tunnel: number;
+  /** wind speed in the tunnel, km/h (rises with the scroll, then holds) */
+  wind: number;
+  /** 0 = the giant figure shows the wind speed, 1 = it shows the measured drag coefficient */
+  measure: number;
   /** x-ray scan: z position of the laser plane (body behind it is solid, in front of it see-through); null = no scan */
   scanZ: number;
   laser: number;
@@ -246,6 +253,9 @@ export function filmState(p: number, socAt: (p: number) => number = defaultSoc):
     road: r(['reassembly', 0.82], ['motion', 0.12]) * (1 - r(['routing', 0.95], ['routing', 0.99])) + r(['never', 0.3], ['never', 0.34]),
     hub: r(['routing', 0.95], ['routing', 0.99]) * (1 - r(['never', 0.3], ['never', 0.34])),
     airflow: window4(p, ['design', 0.12], ['design', 0.24], ['design', 0.6], ['design', 0.72]),
+    tunnel: window4(p, ['design', 0.2], ['design', 0.28], ['design', 0.64], ['design', 0.72]),
+    wind: 30 + 290 * r(['design', 0.26], ['design', 0.5], (t) => t),
+    measure: r(['design', 0.5], ['design', 0.56]),
     scanZ,
     laser,
     explode: r(['explode', 0.04], ['explode', 0.6]) * (1 - r(['reassembly', 0.0], ['reassembly', 0.62])),

@@ -31,7 +31,7 @@ Les cartes de bornes listent des prises, pas des réponses. VOLTROUTE AI part de
 | --- | --- |
 | Application | React 19, TypeScript, Vite, React Router, Tailwind CSS 4 |
 | Carte et 3D | MapLibre GL avec les tuiles OpenFreeMap, three.js (glTF + meshopt, post-traitement, reflets plans) |
-| Film | Timeline de défilement en TypeScript, défilement fluide Lenis, polices Archivo et JetBrains Mono |
+| Film | Timeline de défilement en TypeScript, défilement natif, Web Audio, polices Anybody, Outfit et Martian Mono (OFL) |
 | Données | Stations OpenStreetMap (mise à jour hebdomadaire), catalogue de véhicules vérifié sur EV Database, itinéraires OSRM |
 | Qualité | oxlint, TypeScript strict, Vitest, Playwright |
 | Hébergement | GitHub Actions, Render (site statique) |
@@ -53,7 +53,10 @@ La page d'accueil s'ouvre sur un film en dix scènes piloté par le défilement,
 - **La plateforme électrique** est modélisée en code à l'échelle réelle (`src/film/powertrain.ts`) : environ 1 090 cellules au format 4680 (218s5p, instanciées), barres de liaison, plaque de refroidissement, traverses, carte BMS, deux groupes motopropulseurs avec stator, épingles de cuivre et rotor ouverts en coupe, onduleurs, demi-arbres, suspension à double triangle avec combinés, longerons aluminium, radiateur et circuit de refroidissement, et câbles haute tension orange parcourus par le courant.
 - **Le rendu :** éclairage de studio capturé dans un cube de réflexion, reflets plans au sol, ombres de contact analytiques, tone mapping ACES, bloom, léger grain ; les rayons X sont une nappe laser qui découpe la peinture et révèle une coque en Fresnel.
 - **Une histoire réelle quand c'est possible :** le trajet est l'itinéraire routier OSRM Tel-Aviv → Rosh Pina (131 km jusqu'à l'arrêt), l'arrêt est la station Afcon EV de Karmiel cartographiée sur OpenStreetMap (4 × CCS2, 180 kW), et la décision, le niveau à l'arrivée et le temps de recharge viennent des fonctions de l'application (`src/film/story.ts`). La scène de carte utilise MapLibre et les tuiles OpenFreeMap. Tout ce qui concerne la voiture elle-même est une **donnée de démonstration**, signalée comme telle à l'écran.
-- **Sur tous les appareils :** niveaux de qualité (reflets, bloom, résolution) avec une taille de rendu qui s'adapte pour tenir 60 images/s et un passage au niveau inférieur seulement si cela ne suffit pas, bouton *Mode allégé*, cadrage adapté aux écrans verticaux, défilement fluide Lenis, et une image fixe par scène (`public/film`, rendue par `scripts/capture-film.mjs`) affichée pendant le chargement, sans WebGL ou quand le système demande moins d'animations. Une version texte du film est lue par les lecteurs d'écran, et le bouton *Passer le film* mène directement à l'application.
+- **Ouverture et soufflerie :** un trait de lumière traverse l'écran et découvre la voiture ; les titres montent lettre par lettre ; dans *Designed to perform*, la caméra tient le profil pendant que le vent monte (filets sur un canvas 2D, un chiffre géant debout derrière la voiture dans la scène 3D, la mesure dans le coin) jusqu'à ce que le coefficient de traînée soit mesuré. Les mesures sont composées dans une mono condensée, les pièces sont annotées par des étiquettes numérotées sur un trait fin.
+- **Son (coupé par défaut) :** l'air de la soufflerie, la route et le sifflement du moteur électrique, le bourdonnement du laser pendant les scans et celui de la borne, tous synthétisés en Web Audio à partir de l'état du film (`src/film/sound.ts`), sans fichier audio.
+- **Après le film :** une démonstration à appui long, 0–100 km/h dans le temps de démo du concept, avec un cadran, l'image qui se penche et le son du moteur (`src/film/Launch.tsx`).
+- **Sur tous les appareils :** niveaux de qualité (reflets, bloom, résolution) avec une taille de rendu qui s'adapte pour tenir 60 images/s et un passage au niveau inférieur seulement si cela ne suffit pas, bouton *Mode allégé*, cadrage adapté aux écrans verticaux, défilement natif, et une image fixe par scène (`public/film`, rendue par `scripts/capture-film.mjs`) affichée pendant le chargement, sans WebGL ou quand le système demande moins d'animations. Une version texte du film est lue par les lecteurs d'écran, et le bouton *Passer le film* mène directement à l'application.
 - **Anatomie électrique** (`/anatomy`) réutilise la même voiture en vue libre : faites-la tourner, cliquez sur un système pour ouvrir son chapitre.
 
 ## Architecture
@@ -89,9 +92,9 @@ Aucune variable d'environnement n'est nécessaire.
 ```bash
 npm run lint         # oxlint
 npm run typecheck
-npm test             # 41 tests unitaires : calculs, recommandations, trajets, scénario et histoire du film
+npm test             # 42 tests unitaires : calculs, recommandations, trajets, scénario et histoire du film
 npm run build
-npm run test:e2e     # 27 tests Playwright, ordinateur et mobile émulé, WebGL logiciel
+npm run test:e2e     # 28 tests Playwright, ordinateur et mobile émulé, WebGL logiciel
 ```
 
 La CI les lance tous à chaque push. Les tests de bout en bout vérifient aussi que chaque page tient sur un écran de téléphone sans défilement horizontal.

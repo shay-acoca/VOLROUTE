@@ -31,7 +31,7 @@ Charger maps list sockets, not answers. VOLTROUTE AI starts from your car and it
 | --- | --- |
 | Application | React 19, TypeScript, Vite, React Router, Tailwind CSS 4 |
 | Map and 3D | MapLibre GL with OpenFreeMap tiles, three.js (glTF + meshopt, post-processing, planar reflections) |
-| Film | Scroll timeline in TypeScript, Lenis smooth scrolling, Archivo and JetBrains Mono fonts |
+| Film | Scroll timeline in TypeScript, native scrolling, Web Audio, Anybody, Outfit and Martian Mono fonts (OFL) |
 | Data | OpenStreetMap stations (weekly refresh), vehicle catalogue checked against EV Database, OSRM routing |
 | Quality | oxlint, TypeScript strict, Vitest, Playwright |
 | Hosting | GitHub Actions, Render (static site) |
@@ -53,7 +53,10 @@ The home page opens with a ten-scene film that the scroll drives, frame by frame
 - **The electric platform** is modelled in code at real scale (`src/film/powertrain.ts`): about 1 090 cells in 4680 format (218s5p, instanced), busbars, cooling plate and cross-members, BMS board, two drive units with a stator, copper hairpins and a rotor that the cutaway opens, inverters, half shafts, double-wishbone suspension with coil-overs, aluminium rails, a radiator and coolant loop, and orange high-voltage cables with current flowing in them.
 - **Look:** studio light rig rendered into a reflection cube, planar floor reflections, analytic contact shadows, ACES tone mapping, bloom, light grain; the x-ray is a laser plane that clips the paint and reveals a Fresnel shell.
 - **The story is real where it can be:** the trip is the OSRM road route Tel Aviv → Rosh Pina (131 km to the stop), the stop is the Afcon EV station in Karmiel as mapped on OpenStreetMap (4 × CCS2, 180 kW), and the decision, arrival level and charge time come from the app's own functions (`src/film/story.ts`). The map scene is MapLibre with OpenFreeMap tiles. Everything about the car itself is **demo data** and is labelled so on screen.
-- **Every device:** quality tiers (reflections, bloom, resolution) with a render size that adapts to hold 60 fps and a step down to a lower tier only if that is not enough, a *Lite mode* switch, framing adapted to portrait screens, Lenis smooth scrolling, and a still per scene (`public/film`, rendered by `scripts/capture-film.mjs`) shown while the 3D loads, without WebGL, or when the system asks for reduced motion. A text version of the film is available to screen readers, and a *Skip the film* button goes straight to the app.
+- **Opening and wind tunnel:** a line of light crosses the screen and uncovers the car; scene titles rise letter by letter; in *Designed to perform* the camera holds the profile while the wind rises (streaks on a 2D canvas, a giant figure standing behind the car in the 3D scene, the reading in the corner) until the drag coefficient is measured. Readouts are set in a condensed mono, parts are called out with numbered labels on hairlines.
+- **Sound (off by default):** the air in the tunnel, the road and the electric drive's whine, the laser's hum during the scans and the charger's mains hum, all synthesised with Web Audio from the film's state (`src/film/sound.ts`), no audio files.
+- **After the film:** a press-and-hold launch demo, 0–100 km/h in the concept's demo time, with a gauge, the picture leaning in and the drive's sound (`src/film/Launch.tsx`).
+- **Every device:** quality tiers (reflections, bloom, resolution) with a render size that adapts to hold 60 fps and a step down to a lower tier only if that is not enough, a *Lite mode* switch, framing adapted to portrait screens, native scrolling, and a still per scene (`public/film`, rendered by `scripts/capture-film.mjs`) shown while the 3D loads, without WebGL, or when the system asks for reduced motion. A text version of the film is available to screen readers, and a *Skip the film* button goes straight to the app.
 - **Electric Anatomy** (`/anatomy`) reuses the same car in free-look: drag to turn it, click a system to open its chapter.
 
 ## Architecture
@@ -89,9 +92,9 @@ No environment variables are needed.
 ```bash
 npm run lint         # oxlint
 npm run typecheck
-npm test             # 41 unit tests: calculators, recommendations, trip check, film script and story
+npm test             # 42 unit tests: calculators, recommendations, trip check, film script and story
 npm run build
-npm run test:e2e     # 27 Playwright tests, desktop and mobile emulation, WebGL in software
+npm run test:e2e     # 28 Playwright tests, desktop and mobile emulation, WebGL in software
 ```
 
 CI runs all of them on every push. The end-to-end tests include a check that every page fits a phone screen without horizontal scrolling.

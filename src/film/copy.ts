@@ -4,6 +4,11 @@ import type { Lang } from '../lib/i18n';
 export interface FilmCopy {
   skip: string;
   lite: string;
+  sound: string;
+  soundLabel: string;
+  wind: string;
+  cd: string;
+  lab: string;
   scroll: string;
   demo: string;
   estimate: string;
@@ -25,6 +30,11 @@ export interface FilmCopy {
 const en: FilmCopy = {
   skip: 'Skip the film',
   lite: 'Lite mode',
+  sound: 'Sound',
+  soundLabel: 'Sound: tunnel air, electric drive, laser and charger',
+  wind: 'Wind',
+  cd: 'Coefficient',
+  lab: 'VOLTROUTE GT concept · simulated tunnel',
   scroll: 'Scroll',
   demo: 'Demo data',
   estimate: 'Estimate',
@@ -70,6 +80,11 @@ const en: FilmCopy = {
 const fr: FilmCopy = {
   skip: 'Passer le film',
   lite: 'Mode allégé',
+  sound: 'Son',
+  soundLabel: 'Son : air de la soufflerie, moteur électrique, laser et borne',
+  wind: 'Vent',
+  cd: 'Coefficient',
+  lab: 'Concept VOLTROUTE GT · soufflerie simulée',
   scroll: 'Défiler',
   demo: 'Données de démonstration',
   estimate: 'Estimation',
@@ -115,6 +130,11 @@ const fr: FilmCopy = {
 const he: FilmCopy = {
   skip: 'דלג על הסרט',
   lite: 'מצב קל',
+  sound: 'צליל',
+  soundLabel: 'צליל: אוויר במנהרת הרוח, מנוע חשמלי, לייזר ועמדת טעינה',
+  wind: 'רוח',
+  cd: 'מקדם גרר',
+  lab: 'קונספט VOLTROUTE GT · מנהרת רוח מדומה',
   scroll: 'גלול',
   demo: 'נתוני הדגמה',
   estimate: 'הערכה',
@@ -160,6 +180,11 @@ const he: FilmCopy = {
 const ru: FilmCopy = {
   skip: 'Пропустить фильм',
   lite: 'Облегчённый режим',
+  sound: 'Звук',
+  soundLabel: 'Звук: воздух в трубе, электромотор, лазер и зарядка',
+  wind: 'Ветер',
+  cd: 'Коэффициент',
+  lab: 'Концепт VOLTROUTE GT · виртуальная аэротруба',
   scroll: 'Прокрутите',
   demo: 'Демо-данные',
   estimate: 'Оценка',
@@ -205,6 +230,11 @@ const ru: FilmCopy = {
 const ar: FilmCopy = {
   skip: 'تخطَّ الفيلم',
   lite: 'الوضع الخفيف',
+  sound: 'الصوت',
+  soundLabel: 'الصوت: هواء النفق، المحرك الكهربائي، الليزر والشاحن',
+  wind: 'الرياح',
+  cd: 'معامل السحب',
+  lab: 'مفهوم VOLTROUTE GT · نفق رياح محاكى',
   scroll: 'مرّر',
   demo: 'بيانات تجريبية',
   estimate: 'تقدير',

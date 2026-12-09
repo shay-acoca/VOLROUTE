@@ -71,6 +71,26 @@ test('film: skip, lite mode, and the last scene leads into the app', async ({ pa
   await expect(page.getByTestId('quick-start')).toBeInViewport({ timeout: 10_000 });
 });
 
+test('film: sound switch, and the launch demo after the film answers a press and hold', async ({ page }) => {
+  await offline(page);
+  await page.goto('/');
+  const sound = page.getByTestId('sound-toggle');
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  const hold = page.getByTestId('launch-hold');
+  await hold.scrollIntoViewIfNeeded();
+  const box = (await hold.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(hold).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => Number(await page.getByTestId('launch').locator('svg + div span').first().textContent()), { timeout: 8000 }).toBeGreaterThan(20);
+  await page.mouse.up();
+  await expect(hold).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('film: with reduced motion the film shows stills instead of 3D', async ({ page }) => {
   await offline(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });

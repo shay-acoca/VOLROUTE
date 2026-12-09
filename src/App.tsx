@@ -23,6 +23,8 @@ const NAV: [string, Key][] = [
   ['/', 'home'], ['/anatomy', 'anatomy'], ['/map', 'map'], ['/vehicles', 'vehicles'], ['/route', 'route'], ['/home-charging', 'homeCharging'],
   ['/battery', 'battery'], ['/care', 'care'], ['/ai', 'ai'], ['/garage', 'garage'], ['/dashboard', 'dashboard'],
 ];
+const FILM_NAV: [string, Key][] = [['/map', 'map'], ['/route', 'route'], ['/anatomy', 'anatomy']];
+const MAIN_NAV: [string, Key][] = [['/map', 'map'], ['/route', 'route'], ['/vehicles', 'vehicles'], ['/dashboard', 'dashboard']];
 const MOBILE: [string, Key, string][] = [['/', 'home', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'], ['/map', 'map', 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zm0 0v14m6-12v14'], ['/garage', 'garage', 'M5 17h14l-1.5-6.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5zM7 17v2m10-2v2'], ['/ai', 'ai', 'M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6'], ['/dashboard', 'profile', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0']];
 
 class Boundary extends Component<{ children: ReactNode; resetKey: string }, { error?: Error }> {
@@ -94,26 +96,26 @@ export function App() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn btn-primary">Skip to content</a>
       <header className={`sticky top-0 z-40 transition-colors duration-500 ${inFilm ? 'border-b border-transparent bg-gradient-to-b from-[#030405]/85 to-transparent' : 'border-b border-titanium/10 bg-obsidian/95 backdrop-blur'}`}>
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:px-6">
-          <Link to="/" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold tracking-[0.08em] sm:text-base sm:tracking-[0.18em]" aria-label="VOLTROUTE AI, home">
-            <img src="/icon.svg" alt="" width={28} height={28} />
-            <span>VOLTROUTE<span className="text-electric"> AI</span></span>
+          <Link to="/" className="wordmark shrink-0 whitespace-nowrap" aria-label="VOLTROUTE AI, home">
+            VOLTROUTE<span className="text-electric"> AI</span>
           </Link>
-          <nav aria-label="Main" className={`hidden flex-1 items-center justify-center gap-4 text-[13px] text-titanium ${inFilm ? '' : 'min-[1400px]:flex'}`}>
-            {NAV.slice(1).map(([to, k]) => (
-              <NavLink key={to} to={to} className={({ isActive }) => `whitespace-nowrap ${isActive ? 'text-ice' : 'hover:text-ice'}`}>{t(k)}</NavLink>
+          {/* a few doors into the app beside the name; the whole list is under More */}
+          <nav aria-label="Main" className="ms-8 hidden items-center gap-6 text-[14px] text-titanium min-[1440px]:flex">
+            {(inFilm ? FILM_NAV : MAIN_NAV).map(([to, k]) => (
+              <NavLink key={to} to={to} className={({ isActive }) => `whitespace-nowrap transition-colors ${isActive ? 'text-ice' : 'hover:text-ice'}`}>{t(k)}</NavLink>
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-2">
-            {v && <Link to="/garage" className="hidden max-w-48 truncate rounded-full border border-titanium/20 px-3 py-1.5 text-xs text-titanium md:max-[1399px]:block 2xl:block" title={t('myVehicle')}>{v.brand} {v.model}</Link>}
-            <Link to="/map" className="btn btn-primary !min-h-9 whitespace-nowrap !px-3.5 text-xs" data-testid="find-charger">{t('findCharger')}</Link>
-            <select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as typeof lang)} className="field !hidden !min-h-9 !w-auto !px-2 text-xs sm:!block">
+            {v && <Link to="/garage" className="hidden max-w-40 truncate border border-titanium/20 px-3 py-1.5 text-xs text-titanium md:block" title={t('myVehicle')}>{v.brand} {v.model}</Link>}
+            <Link to="/map" className="btn btn-primary !min-h-10 whitespace-nowrap !px-4 max-[479px]:!hidden sm:!px-5" data-testid="find-charger">{t('findCharger')}</Link>
+            <select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as typeof lang)} className="field !hidden !min-h-10 !w-auto !rounded-none !px-2 text-xs sm:!block">
               {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
             </select>
-            <button className={`btn btn-ghost !min-h-9 !px-3 text-xs ${inFilm ? '' : 'min-[1400px]:!hidden'}`} aria-expanded={menu} aria-controls="menu" onClick={() => setMenu((m) => !m)}>{t('more')}</button>
+            <button className="btn btn-ghost !min-h-10 !px-4" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu((m) => !m)}>{t('more')}</button>
           </div>
         </div>
         {menu && (
-          <nav id="menu" aria-label="Main (menu)" className={`mx-auto grid max-w-[1440px] grid-cols-2 gap-1 px-4 pb-4 sm:grid-cols-3 ${inFilm ? 'bg-[#030405]/92 pt-2 backdrop-blur lg:grid-cols-4' : 'min-[1400px]:hidden'}`}>
+          <nav id="menu" aria-label="Main (menu)" className={`mx-auto grid max-w-[1440px] grid-cols-2 gap-1 px-4 pb-4 sm:grid-cols-3 ${inFilm ? 'bg-[#030405]/92 pt-2 backdrop-blur lg:grid-cols-4' : 'lg:grid-cols-4'}`}>
             {NAV.map(([to, k]) => <NavLink key={to} to={to} className="rounded-xl px-3 py-2.5 text-sm text-titanium hover:bg-carbon hover:text-ice">{t(k)}</NavLink>)}
             <div className="col-span-full flex gap-1 pt-2 sm:hidden" role="group" aria-label="Language (menu)">
               {LANGS.map((l) => <button key={l.id} onClick={() => setLang(l.id)} aria-pressed={lang === l.id} className={`flex-1 rounded-lg py-2 text-xs ${lang === l.id ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>{l.label}</button>)}
@@ -148,11 +150,12 @@ export function App() {
       </main>
 
       <DemoTour />
-      <footer className="border-t border-titanium/10 px-6 py-10 text-xs text-titanium/70">
+      <footer className="overflow-hidden border-t border-titanium/10 bg-carbon/40 px-6 pt-10 text-xs text-titanium/70">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-2 sm:flex-row sm:justify-between">
           <p>VOLTROUTE AI — {t('slogan')} A portfolio project by Shay Acoca. Not affiliated with any manufacturer or charging network.</p>
           <p>Map data © OpenStreetMap contributors (ODbL) · Tiles OpenFreeMap · Routing OSRM · Vehicle data checked against EV Database · <Link to="/credits" className="underline">{t('credits')}</Link></p>
         </div>
+        <p className="footer-mark mx-auto mt-10 max-w-[1440px] select-none text-center" aria-hidden>VOLTROUTE</p>
       </footer>
 
       <nav aria-label="Main (mobile)" className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-titanium/10 bg-obsidian/95 pb-[env(safe-area-inset-bottom)] backdrop-blur transition-transform duration-500 lg:hidden ${inFilm ? 'translate-y-full' : ''}`} inert={inFilm}>

@@ -3,7 +3,7 @@
  * stills when WebGL is unavailable or motion is reduced), the map scene, and the text, labels and
  * HUD laid over it. Everything reads the same scroll progress, so scrolling back rewinds it.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useT } from '../lib/i18n';
 import { FILM_COPY, fill } from './copy';
@@ -11,6 +11,7 @@ import { at, filmState, sceneAt, socCurve, SCENES, TOTAL_WEIGHT, window4, type F
 import { DEMO_CAR, ROUTE, scenario, START_SOC } from './story';
 import { RouteMap, type Subscribe } from './RouteMap';
 import type { AnchorName, Film as FilmEngine, Quality } from './engine';
+import { filmSound } from './sound';
 
 type Mark = [SceneId, number];
 
@@ -61,6 +62,8 @@ const POSTERS = SCENES.map((s, i) => ({ id: s.id, src: `/film/${String(i + 1).pa
 export function Film({ start = true }: { start?: boolean }) {
   const { lang } = useT();
   const c = FILM_COPY[lang] ?? FILM_COPY.en;
+  // Hebrew and Arabic titles rise word by word: Arabic letters must stay joined
+  const rtl = lang === 'he' || lang === 'ar';
   const story = useMemo(() => scenario(), []);
   const socAt = useMemo(() => socCurve(START_SOC, story.alertSoc, story.arrivalSoc, 80), [story]);
   const section = useRef<HTMLElement>(null);
@@ -131,6 +134,7 @@ export function Film({ start = true }: { start?: boolean }) {
     let anchors: ((n: AnchorName) => { x: number; y: number; visible: boolean }) | undefined;
     // label text sizes, measured once per language (this effect reruns when it changes)
     const sizes = new WeakMap<HTMLElement, [number, number]>();
+    let soundP = 0;
     engine.current?.onFrame((_s, anchor) => (anchors = anchor));
     const loop = () => {
       raf = requestAnimationFrame(loop);
@@ -139,7 +143,10 @@ export function Film({ start = true }: { start?: boolean }) {
       const r = el.getBoundingClientRect();
       const travel = r.height - innerHeight;
       const p = travel > 0 ? Math.min(1, Math.max(0, -r.top / travel)) : 0;
-      if (r.bottom < -50 || r.top > innerHeight + 50) return;
+      if (r.bottom < -50 || r.top > innerHeight + 50) {
+        filmSound.update(null);
+        return;
+      }
       engine.current?.setProgress(p);
       if (engine.current && !anchors) engine.current.onFrame((_s, anchor) => (anchors = anchor));
       const s = filmState(p, socAt);
@@ -148,6 +155,9 @@ export function Film({ start = true }: { start?: boolean }) {
         setMapActive(true);
       }
       for (const cb of listeners.current) cb(p, s);
+      // the air rushes a little louder while the page moves
+      filmSound.update(s, Math.abs(p - soundP) * 60);
+      soundP = p;
       if (Math.abs(p - lastP) > 1e-5 || anchors) {
         for (const o of overlay.current) {
           const v = fade(p, o.a, o.b, o.f);
@@ -155,7 +165,8 @@ export function Film({ start = true }: { start?: boolean }) {
           o.el.style.visibility = v < 0.005 ? 'hidden' : 'visible';
           if (o.slide) o.el.style.transform = `translate3d(0, ${((1 - v) * o.slide).toFixed(1)}px, 0)`;
           // the title opens up as it arrives: the font's width axis goes from normal to extended
-          if (o.title) o.title.style.setProperty('--w', (100 + 25 * Math.min(1, v * 1.15)).toFixed(1));
+          // the letters rise one after the other as the block arrives, and drop back when it leaves
+          if (o.title) o.title.style.setProperty('--v', Math.min(1, v * 1.08).toFixed(3));
         }
         // labels in list order; one that would cover a label already placed stays hidden
         const placed: number[][] = [];
@@ -166,22 +177,27 @@ export function Film({ start = true }: { start?: boolean }) {
           const inside = !!pos && pos.y > 112 && pos.y < innerHeight - 28 && pos.x > 24 && pos.x < innerWidth - 24;
           let show = v > 0.005 && !!pos?.visible && inside;
           const left = !!pos && pos.x > innerWidth * 0.62;
+          // the hairline climbs to the name; near the top of the screen it drops instead
+          const stem = innerWidth < 640 ? 40 : 64;
+          const down = !!pos && pos.y - stem - 40 < 112;
           if (show && pos) {
             let size = sizes.get(l.el);
             if (!size) {
               const t = l.el.lastElementChild as HTMLElement | null;
-              size = [t?.offsetWidth ?? 120, t?.offsetHeight ?? 32];
+              size = [t?.offsetWidth ?? 140, t?.offsetHeight ?? 40];
               sizes.set(l.el, size);
             }
             const [w, h] = size;
-            const x0 = left ? pos.x - 12 - w : pos.x + 12;
-            const y0 = pos.y - 18 - h / 2;
+            const x0 = left ? pos.x - w : pos.x;
+            const y0 = down ? pos.y + stem : pos.y - stem - h;
             const box = [x0 - 8, y0 - 4, x0 + w + 8, y0 + h + 4];
             if (placed.some((o) => box[0]! < o[2]! && box[2]! > o[0]! && box[1]! < o[3]! && box[3]! > o[1]!)) show = false;
             else placed.push(box);
           }
           l.el.style.visibility = show ? 'visible' : 'hidden';
           if (show && pos) {
+            l.el.style.setProperty('--stem', `${stem}px`);
+            l.el.classList.toggle('is-down', down);
             l.el.classList.toggle('is-left', left);
             l.el.style.opacity = v.toFixed(3);
             l.el.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
@@ -197,6 +213,7 @@ export function Film({ start = true }: { start?: boolean }) {
     };
     const fmt = new Intl.NumberFormat(lang === 'en' ? 'en-GB' : lang);
     const fmt1 = new Intl.NumberFormat(lang === 'en' ? 'en-GB' : lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const fmt2 = new Intl.NumberFormat(lang === 'en' ? 'en-GB' : lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const set = (k: string, v: string) => {
       const e = hud.current[k];
       if (e && e.textContent !== v) e.textContent = v;
@@ -208,6 +225,10 @@ export function Film({ start = true }: { start?: boolean }) {
       set('soc2', `${soc}`);
       set('range', `${fmt.format(Math.round((DEMO_CAR.usableKwh * s.soc) / 100 / (DEMO_CAR.highwayKwh100 / 100)))} km`);
       set('cons', s.speed > 5 ? fmt1.format(DEMO_CAR.highwayKwh100 + Math.sin(p * 400) * 0.4) : '—');
+      // the tunnel: wind speed while it rises, then the measured coefficient
+      const measured = s.measure >= 0.5;
+      set('wind', measured ? `Cd ${fmt2.format(DEMO_CAR.dragCd)}` : `${String(Math.round(s.wind)).padStart(3, '0')} km/h`);
+      set('windLabel', measured ? c.cd : c.wind);
       const z = Math.round(Math.max(0, Math.min(1, (2.65 - s.scanZ) / 4.85)) * 4340);
       set('scan', `${fmt.format(z)} mm`);
       const added = Math.max(0, ((s.soc - story.arrivalSoc) / 100) * DEMO_CAR.usableKwh);
@@ -222,7 +243,7 @@ export function Film({ start = true }: { start?: boolean }) {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [ready, mode, socAt, story, lang]);
+  }, [ready, mode, socAt, story, lang, c.wind, c.cd]);
 
   // registration helpers
   const ov = (a: Mark, b: Mark, slide = 18, f?: number) => (el: HTMLElement | null) => {
@@ -263,7 +284,6 @@ export function Film({ start = true }: { start?: boolean }) {
     ['pack', c.labels.pack!, ['xray', 0.34], ['xray', 0.98]],
     ['cabin', c.labels.cabin!, ['xray', 0.42], ['xray', 0.98]],
     ['rearMotor', c.labels.rearMotor!, ['xray', 0.6], ['xray', 0.98]],
-    ['roof', c.labels.roof!, ['explode', 0.45], ['explode', 0.98]],
     ['door', c.labels.door!, ['explode', 0.45], ['explode', 0.98]],
     ['seats', c.labels.seats!, ['explode', 0.5], ['explode', 0.98]],
     ['wheel', c.labels.wheel!, ['explode', 0.5], ['explode', 0.98]],
@@ -317,7 +337,7 @@ export function Film({ start = true }: { start?: boolean }) {
           <div className={`pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-1000 ${ready ? 'invisible opacity-0' : 'opacity-100'}`}>
             <img src="/film/00-start.webp" alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
             <div className="relative mt-auto mb-12 text-center">
-              <p className="text-xs text-titanium">{c.loading}</p>
+              <p className="film-mono">{c.loading}</p>
               <span className="mx-auto mt-3 block h-px w-48 overflow-hidden bg-titanium/20"><span className="block h-full origin-left bg-electric transition-transform" style={{ transform: `scaleX(${loaded})` }} /></span>
             </div>
           </div>
@@ -328,14 +348,23 @@ export function Film({ start = true }: { start?: boolean }) {
           <RouteMap subscribe={subscribe} active={mapActive} />
         </Fader>
 
+        {/* air in the tunnel: fine streaks across the picture, faster as the wind rises */}
+        {use3d && !reducedMotion() && <Streaks subscribe={subscribe} lite={lite} />}
+
         {/* 3D annotations: name, then the figure */}
         <div className="pointer-events-none absolute inset-0" aria-hidden>
-          {labelsAt.map(([name, text, a, b]) => {
+          {labelsAt.map(([name, text, a, b], k) => {
             const [head, ...rest] = split(text);
+            // numbered within its scene, the way a cutaway drawing calls out its parts
+            const n = labelsAt.slice(0, k + 1).filter((l) => l[2][0] === a[0]).length;
             return (
               <div key={name} ref={lb(name, a, b)} className="film-label" style={{ visibility: 'hidden' }}>
+                <span className="film-label__stem" />
                 <span className="film-label__dot" />
-                <span className="film-label__text"><span className="block text-ice">{head}</span>{rest.length > 0 && <span className="block text-titanium">{rest.join(', ')}</span>}</span>
+                <span className="film-label__text">
+                  <span className="film-label__k">{String(n).padStart(2, '0')} · {head}</span>
+                  {rest.length > 0 && <span className="film-label__v">{rest.join(', ')}</span>}
+                </span>
               </div>
             );
           })}
@@ -345,22 +374,30 @@ export function Film({ start = true }: { start?: boolean }) {
         <div className="film-copy pointer-events-none absolute inset-0 text-ice">
           {/* 01 */}
           <Block r={ov(['intro', 0.1], ['intro', 0.78], 14, 0.1)} className="justify-end pb-[max(3rem,env(safe-area-inset-bottom))] lg:pb-16">
-            <p className="film-title">{c.s1.title}</p>
+            <Title text={c.s1.title} words={rtl} />
             <p className="film-lede">{c.s1.text}</p>
           </Block>
           <div ref={ov(['intro', 0.72], ['design', 0.14], 10)} className="absolute inset-x-0 top-[18%] text-center" aria-hidden>
             <p className="film-logo">VOLTROUTE<span className="text-electric"> AI</span></p>
           </div>
           <div ref={ov(['intro', 0], ['intro', 0.3], 0)} className="absolute bottom-10 end-6 flex flex-col items-center gap-2 lg:end-10" aria-hidden>
-            <span className="text-[11px] text-titanium">{c.scroll}</span>
+            <span className="film-mono">{c.scroll}</span>
             <span className="film-scrollcue" />
           </div>
           {/* 02 */}
-          <Block r={ov(['design', 0.06], ['design', 0.58])} className="justify-start pt-32 lg:pt-28">
-            <p className="film-title">{c.s2.title}</p>
-            <p className="film-lede">{c.s2.text}</p>
+          <Block r={ov(['design', 0.04], ['design', 0.3])} className="justify-start pt-32 lg:pt-28">
+            <Title text={c.s2.title} words={rtl} />
           </Block>
-          <dl ref={ov(['design', 0.18], ['design', 0.92])} className="film-specs absolute inset-x-0 bottom-8 mx-auto grid max-w-[1440px] grid-cols-2 gap-x-6 gap-y-4 px-6 sm:flex sm:gap-12 lg:bottom-12 lg:px-10" aria-hidden>
+          {/* while the wind rises: one statement at the bottom, the tunnel's readings in the corner */}
+          <Block r={ov(['design', 0.28], ['design', 0.62])} className="justify-end pb-12 lg:pb-16">
+            <p className="film-statement">{c.s2.text}</p>
+            <p className="film-mono mt-3">{c.lab}</p>
+          </Block>
+          <div ref={ov(['design', 0.2], ['design', 0.72], 0)} className="absolute end-6 top-36 text-end lg:end-10 lg:top-32" aria-hidden>
+            <p className="film-mono"><span ref={hk('windLabel')}>{c.wind}</span></p>
+            <p className="film-mono"><b ref={hk('wind')}>030 km/h</b></p>
+          </div>
+          <dl ref={ov(['design', 0.64], ['design', 0.97])} className="film-specs absolute inset-x-0 bottom-8 mx-auto grid max-w-[1440px] grid-cols-2 gap-x-6 gap-y-4 px-6 sm:flex sm:gap-12 lg:bottom-12 lg:px-10" aria-hidden>
             {c.s2.specs.map(([v, l], i) => (
               <div key={v}>
                 <dt className="film-spec__v">{v}</dt>
@@ -370,21 +407,20 @@ export function Film({ start = true }: { start?: boolean }) {
           </dl>
           {/* 03 */}
           <Block r={ov(['xray', 0.02], ['xray', 0.42])} className="justify-start pt-32 lg:pt-28">
-            <p className="film-title">{c.s3.title}</p>
+            <Title text={c.s3.title} words={rtl} />
             <p className="film-lede">{c.s3.text}</p>
           </Block>
           <div ref={ov(['xray', 0.06], ['xray', 0.8], 0)} className="absolute bottom-8 end-6 text-end lg:bottom-10 lg:end-10" aria-hidden>
-            <p className="text-[11px] text-titanium">{c.s3.scan}</p>
-            <p className="film-readout"><span ref={hk('scan')}>0000 mm</span></p>
+            <p className="film-mono">{c.s3.scan} · <b ref={hk('scan')}>0000 mm</b></p>
           </div>
           {/* 04 */}
           <Block r={ov(['explode', 0.04], ['explode', 0.45])} className="justify-start pt-32 lg:pt-28">
-            <p className="film-title">{c.s4.title}</p>
+            <Title text={c.s4.title} words={rtl} />
             <p className="film-lede">{c.s4.text}</p>
           </Block>
           {/* 05 */}
           <Block r={ov(['battery', 0.04], ['battery', 0.3])} className="justify-start pt-32 lg:pt-28">
-            <p className="film-title">{c.s5.title}</p>
+            <Title text={c.s5.title} words={rtl} />
           </Block>
           <div ref={ov(['battery', 0.3], ['battery', 0.99], 10)} className="absolute start-6 top-32 lg:start-10 lg:top-28" aria-hidden>
             <p className="film-readout">{nf.format(DEMO_CAR.cells)} <span className="text-titanium">cells, 4680</span></p>
@@ -400,32 +436,32 @@ export function Film({ start = true }: { start?: boolean }) {
           </ol>
           {/* 06 */}
           <Block r={ov(['reassembly', 0.1], ['reassembly', 0.95])} className="justify-end pb-12 lg:pb-16">
-            <p className="film-title">{c.s6.title}</p>
+            <Title text={c.s6.title} words={rtl} />
             <p className="film-lede">{c.s6.text}</p>
           </Block>
           {/* 07 */}
           <Block r={ov(['motion', 0.08], ['motion', 0.46])} className="justify-start pt-32 lg:pt-28">
-            <p className="film-title">{c.s7.title}</p>
+            <Title text={c.s7.title} words={rtl} />
             <p className="film-lede">{c.s7.text}</p>
           </Block>
           <div ref={ov(['motion', 0.2], ['routing', 0.2], 12)} className="absolute inset-x-0 bottom-8 mx-auto flex max-w-[1440px] items-end justify-between gap-6 px-6 lg:bottom-10 lg:px-10" aria-hidden>
             <div>
               <p className="film-num"><span ref={hk('speed')}>000</span></p>
-              <p className="text-xs text-titanium">{c.s7.speed}</p>
+              <p className="film-spec__l">{c.s7.speed}</p>
             </div>
             <div className="hidden gap-10 sm:flex">
               <Stat label={c.s7.range} value={<span ref={hk('range')}>—</span>} />
               <Stat label={c.s7.cons} value={<span ref={hk('cons')}>—</span>} />
             </div>
             <div className="w-40 sm:w-56">
-              <div className="flex items-baseline justify-between"><span className="text-xs text-titanium">{c.s7.battery}</span><span className="film-readout"><span ref={hk('soc')}>—</span> %</span></div>
+              <div className="flex items-baseline justify-between"><span className="film-spec__l !mt-0">{c.s7.battery}</span><span className="film-readout"><span ref={hk('soc')}>—</span> %</span></div>
               <div className="mt-2 h-[3px] w-full overflow-hidden rounded bg-titanium/20"><div ref={hk('bar')} className="h-full origin-left bg-electric" /></div>
               <p className="mt-2 text-end"><Note>{c.demo}</Note></p>
             </div>
           </div>
           {/* 08 */}
           <Block r={ov(['routing', 0.2], ['routing', 0.5])} className="justify-start pt-32 lg:pt-28">
-            <p className="film-title">{c.s8.title}</p>
+            <Title text={c.s8.title} words={rtl} />
           </Block>
           <div ref={ov(['routing', 0.36], ['routing', 0.98])} className="pointer-events-auto absolute inset-x-4 bottom-6 sm:inset-x-auto sm:end-6 sm:w-[380px] lg:bottom-10 lg:end-10">
             <div className="film-panel p-4 sm:p-5">
@@ -448,7 +484,7 @@ export function Film({ start = true }: { start?: boolean }) {
           </div>
           {/* 09 */}
           <Block r={ov(['powerup', 0.2], ['powerup', 0.5])} className="justify-start pt-32 lg:pt-28">
-            <p className="film-title">{c.s9.title}</p>
+            <Title text={c.s9.title} words={rtl} />
             <p className="film-lede">{c.s9.text}</p>
           </Block>
           <div ref={ov(['powerup', 0.55], ['never', 0.1], 12)} className="absolute inset-x-0 bottom-8 mx-auto flex max-w-[1440px] flex-col gap-4 px-6 sm:flex-row sm:items-end sm:justify-between lg:bottom-10 lg:px-10" aria-hidden>
@@ -465,13 +501,13 @@ export function Film({ start = true }: { start?: boolean }) {
           </div>
           {/* 10 */}
           <Block r={ov(['never', 0.05], ['never', 0.55])} className="justify-end pb-12 lg:pb-16">
-            <p className="film-title">{c.s10.title}</p>
+            <Title text={c.s10.title} words={rtl} />
           </Block>
           <div ref={ov(['never', 0.5], ['never', 1], 24, 0.001)} className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
             <p className="film-logo">VOLTROUTE<span className="text-electric"> AI</span></p>
             <p className="mt-5 max-w-md text-base text-titanium">{c.s10.text}</p>
             <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <Link to="/dashboard" className="btn btn-primary film-cta" data-testid="cta-explore">{c.s10.cta}</Link>
+              <Link to="/dashboard" className="btn btn-primary" data-testid="cta-explore">{c.s10.cta}</Link>
               <Link to="/map" className="btn btn-ghost bg-obsidian/40 backdrop-blur" data-testid="cta-stations">{c.s10.map}</Link>
             </div>
             <Attribution className="mt-10 max-w-md text-center" />
@@ -480,6 +516,7 @@ export function Film({ start = true }: { start?: boolean }) {
 
         {/* controls */}
         <div className="pointer-events-auto absolute end-4 top-20 flex items-center gap-2 lg:end-10">
+          <SoundChip label={c.sound} title={c.soundLabel} />
           {use3d && <button type="button" onClick={toggleLite} aria-pressed={lite} className={`film-chip ${lite ? 'film-chip--on' : ''}`} data-testid="lite-toggle">{c.lite}</button>}
           <button type="button" onClick={skip} className="film-chip" data-testid="skip-film">{c.skip}</button>
         </div>
@@ -502,6 +539,122 @@ function Attribution({ className = '' }: { className?: string }) {
   );
 }
 
+/** Sound on or off: four bars that breathe while it plays. */
+function SoundChip({ label, title }: { label: string; title: string }) {
+  const [on, setOn] = useState(filmSound.on);
+  useEffect(() => filmSound.subscribe(setOn), []);
+  return (
+    <button type="button" onClick={() => filmSound.toggle()} aria-pressed={on} aria-label={title} title={title} className={`film-chip ${on ? 'film-chip--on' : ''}`} data-testid="sound-toggle">
+      <span className="film-bars" aria-hidden><i /><i /><i /><i /></span>
+      {label}
+    </button>
+  );
+}
+
+/**
+ * Air in the tunnel: thin streaks drawn on a 2D canvas over the picture. A few drift during the
+ * opening; in the tunnel their number and speed follow the wind. Paused when nothing shows.
+ */
+function Streaks({ subscribe, lite }: { subscribe: Subscribe; lite: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const amount = useRef(0);
+  const wind = useRef(30);
+  useEffect(() => subscribe((_p, s) => {
+    const intro = s.scene === 'intro' ? 0.35 * (1 - s.local) : 0;
+    amount.current = Math.max(s.tunnel, intro);
+    wind.current = s.scene === 'design' ? s.wind : 30;
+  }), [subscribe]);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const count = lite ? 60 : 140;
+    const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+    const lines = Array.from({ length: count }, () => ({ x: Math.random(), y: rnd(0.08, 0.92), len: rnd(0.03, 0.12), v: rnd(0.6, 1.4), a: rnd(0.12, 0.55) }));
+    let raf = 0;
+    let last = performance.now();
+    let drawn = false;
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const amt = amount.current;
+      if (amt < 0.004) {
+        if (drawn) {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          drawn = false;
+        }
+        return;
+      }
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const w = Math.round(cv.clientWidth * dpr);
+      const h = Math.round(cv.clientHeight * dpr);
+      if (cv.width !== w || cv.height !== h) {
+        cv.width = w;
+        cv.height = h;
+      }
+      ctx.clearRect(0, 0, w, h);
+      const k = wind.current / 320; // 0.1 .. 1
+      const speed = 0.08 + 1.5 * k;
+      const shown = Math.round(count * Math.min(1, 0.35 + k));
+      ctx.lineWidth = Math.max(1, dpr * 0.75);
+      for (let i = 0; i < shown; i++) {
+        const l = lines[i]!;
+        l.x += dt * speed * l.v;
+        if (l.x - l.len > 1) {
+          l.x = -rnd(0, 0.2);
+          l.y = rnd(0.08, 0.92);
+        }
+        const len = l.len * (0.6 + 1.6 * k);
+        const x1 = l.x * w;
+        const x0 = (l.x - len) * w;
+        const y = l.y * h;
+        const g = ctx.createLinearGradient(x0, y, x1, y);
+        g.addColorStop(0, 'rgba(236,235,230,0)');
+        g.addColorStop(1, `rgba(236,235,230,${(l.a * amt).toFixed(3)})`);
+        ctx.strokeStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(x0, y);
+        ctx.lineTo(x1, y);
+        ctx.stroke();
+      }
+      drawn = true;
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [lite]);
+  return <canvas ref={ref} className="film-streaks" aria-hidden />;
+}
+
+/**
+ * A scene title, split into letters (words in Hebrew and Arabic) that rise in turn: Film writes --v on
+ * the title, each letter reads its own place (--i) out of the total (--n). Ends with a full stop.
+ */
+function Title({ text, words }: { text: string; words: boolean }) {
+  const full = /[.!?…]$/.test(text) ? text : `${text}.`;
+  const parts = full.split(' ');
+  const n = words ? parts.length : full.replace(/ /g, '').length;
+  // index of each word's first letter in the whole title
+  const firsts = parts.map((_, k) => (words ? k : parts.slice(0, k).reduce((sum, w) => sum + [...w].length, 0)));
+  return (
+    <p className="film-title" style={{ '--n': n } as CSSProperties}>
+      {parts.map((w, k) => (
+        <span key={k}>
+          <span className="film-word">
+            {words ? (
+              <span className="film-char" style={{ '--i': firsts[k] } as CSSProperties}>{w}</span>
+            ) : (
+              [...w].map((ch, j) => <span key={j} className="film-char" style={{ '--i': firsts[k]! + j } as CSSProperties}>{ch}</span>)
+            )}
+          </span>
+          {k < parts.length - 1 ? ' ' : null}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 function Block({ r, className = '', children }: { r: (el: HTMLElement | null) => void; className?: string; children: ReactNode }) {
   return (
     <div ref={r} aria-hidden className={`absolute inset-0 mx-auto flex max-w-[1440px] flex-col px-6 lg:px-10 ${className}`} style={{ visibility: 'hidden' }}>
@@ -514,7 +667,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
       <p className="film-readout">{value}</p>
-      <p className="text-xs text-titanium">{label}</p>
+      <p className="film-spec__l">{label}</p>
     </div>
   );
 }
