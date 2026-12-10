@@ -179,7 +179,7 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(new ShaderPass(SanitizeShader));
     if (T.bloom) {
-      bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.5, 0.55, 0.92);
+      bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.5, 0.4, 0.92);
       composer.addPass(bloom);
     }
     composer.addPass(new OutputPass());
@@ -361,7 +361,8 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
       final.uniforms.uTime!.value = t;
       final.uniforms.uBlack!.value = s.black;
     }
-    if (bloom) bloom.strength = (0.38 + 0.22 * s.road + 0.15 * s.laser) * (1 - 0.55 * s.packOpen);
+    // restrained on the night road: the headlights must light the road, not hide the car
+    if (bloom) bloom.strength = (0.34 + 0.06 * s.road + 0.15 * s.laser) * (1 - 0.55 * s.packOpen);
     if (composer) composer.render();
     else renderer.render(scene, camera);
     frame++;

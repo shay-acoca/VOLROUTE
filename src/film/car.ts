@@ -93,7 +93,7 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
   for (const child of top.children.slice()) root.attach(child);
   root.attach(top);
 
-  const carbon = carbonTextures(14);
+  const carbon = carbonTextures(64); // a fine twill on the sills, not a pattern of tiles
   const paint = new THREE.MeshPhysicalMaterial({ color: LOOK.paint, metalness: 0.82, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.35 });
   const carbonMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: carbon.map, normalMap: carbon.normal, normalScale: new THREE.Vector2(0.35, 0.35), metalness: 0.35, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.05 });
   const glass = opts.transmission
@@ -141,7 +141,8 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
       src.emissive.set('#bcd3ff');
       src.emissiveIntensity = 1.4;
     }
-    // keep the baked occlusion from the source materials
+    // keep the baked occlusion from the source materials (their normal maps are a metallic-flake
+    // noise that reads as grain at this texture size, so they are left out on purpose)
     if (mat !== src && src.aoMap && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && mat !== glass) {
       const withAo = (mat as THREE.MeshStandardMaterial).clone();
       withAo.aoMap = src.aoMap;
@@ -254,9 +255,9 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     },
     setHeadlights(v, time, beamsVisible = 1) {
       const flicker = v > 0 && v < 1 ? 0.75 + 0.25 * Math.sin(time * 40) * Math.sin(time * 13) : 1;
-      head.emissiveIntensity = 7 * v * flicker;
+      head.emissiveIntensity = 3.2 * v * flicker;
       tail.emissiveIntensity = 3.5 * Math.min(1, v * 1.5);
-      beamMat.uniforms.uAmount!.value = v * (1 - explodeNow) * 0.7 * beamsVisible;
+      beamMat.uniforms.uAmount!.value = v * (1 - explodeNow) * 0.5 * beamsVisible;
       for (const b of beams) b.visible = v > 0.01 && explodeNow < 0.05 && beamsVisible > 0.01;
     },
     spin(angle) {
