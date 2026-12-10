@@ -12,6 +12,48 @@ import { beamMaterial, ghostMaterial } from './shaders';
 
 export const MODEL_URL = '/models/voltroute-gt.glb';
 
+/**
+ * Heading of a wheel's axle in the ground plane (radians, from +x towards +z), from its rim: seen
+ * from above, the rim's vertices spread along the wheel's plane, so the axle is the direction in
+ * which they spread least.
+ */
+function axleYaw(rim: THREE.Object3D): number {
+  const v = new THREE.Vector3();
+  let n = 0;
+  let mx = 0;
+  let mz = 0;
+  let xx = 0;
+  let zz = 0;
+  let xz = 0;
+  rim.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const pos = mesh.geometry.getAttribute('position');
+    const step = Math.max(1, Math.floor(pos.count / 4000));
+    for (let i = 0; i < pos.count; i += step) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      n++;
+      mx += v.x;
+      mz += v.z;
+      xx += v.x * v.x;
+      zz += v.z * v.z;
+      xz += v.x * v.z;
+    }
+  });
+  if (!n) return 0;
+  mx /= n;
+  mz /= n;
+  const a = xx / n - mx * mx;
+  const c = zz / n - mz * mz;
+  const b = xz / n - mx * mz;
+  // major axis of the (x, z) spread = the wheel's plane; the axle is at right angles to it
+  const plane = 0.5 * Math.atan2(2 * b, a - c);
+  let yaw = plane + Math.PI / 2;
+  while (yaw > Math.PI / 2) yaw -= Math.PI;
+  while (yaw < -Math.PI / 2) yaw += Math.PI;
+  return yaw;
+}
+
 export const WHEELS = {
   fl: new THREE.Vector3(0.98, 0.38, 1.49),
   fr: new THREE.Vector3(-0.98, 0.38, 1.48),
@@ -45,10 +87,10 @@ const EXPLODE: [RegExp, [number, number, number]][] = [
   [/^Interior(Floor|Floormats|Mid)$/, [0, 0.55, 0]],
   [/^InteriorRear/, [0, 0.6, -0.2]],
   [/^BodyUnderside$/, [0, 0.45, 0]],
-  [/^WheelFrontL$/, [0.95, 0, 0.15]],
-  [/^WheelRearL$/, [0.95, 0, -0.15]],
-  [/^WheelFrontR$/, [-0.95, 0, 0.15]],
-  [/^WheelRearR$/, [-0.95, 0, -0.15]],
+  [/^WheelFrontL(Caliper)?$/, [0.95, 0, 0.15]],
+  [/^WheelRearL(Caliper)?$/, [0.95, 0, -0.15]],
+  [/^WheelFrontR(Caliper)?$/, [-0.95, 0, 0.15]],
+  [/^WheelRearR(Caliper)?$/, [-0.95, 0, -0.15]],
   [/^Axles$/, [0, 0, 0]],
 ];
 
@@ -169,7 +211,18 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     }
   }
 
-  // Wheels: a pivot at each hub so the tyre turns about the axle (x axis).
+  // Wheels. The source model has its front wheels steered about 30°: they are turned back
+  // straight about their steering axis (the node origin), so all four axles run along x. Then each
+  // wheel gets a pivot at its hub and spins about its own axle; the calipers stay still.
+  root.updateMatrixWorld(true);
+  for (const n of ['WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR']) {
+    const w = root.getObjectByName(n);
+    const rim = root.getObjectByName(`${n}Rim`);
+    if (!w || !rim) continue;
+    const yaw = axleYaw(rim);
+    if (Math.abs(yaw) > 0.01) w.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), yaw);
+  }
+  root.updateMatrixWorld(true);
   const spinners: THREE.Object3D[] = [];
   for (const n of ['WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR']) {
     const w = root.getObjectByName(n);
@@ -181,6 +234,13 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     pivot.attach(w);
     pivot.userData.explode = w.userData.explode;
     spinners.push(pivot);
+    const pad = root.getObjectByName(`${n}BrakePad`);
+    if (pad) {
+      const caliper = new THREE.Group();
+      caliper.name = `${n}Caliper`;
+      root.add(caliper);
+      caliper.attach(pad);
+    }
   }
 
   // Explode targets: offsets stored in each part's parent space.
