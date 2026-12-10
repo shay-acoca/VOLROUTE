@@ -285,3 +285,12 @@ for (const path of ['/', '/map', '/vehicles', '/route', '/home-charging', '/home
     await expect(page.getByRole('navigation', { name: 'Main (mobile)' })).toBeVisible();
   });
 }
+
+test.describe('first visit from a French browser', () => {
+  test.use({ locale: 'fr-FR' });
+  test('opens in French, so car terms are not machine-translated', async ({ page }) => {
+    await page.goto('/map');
+    await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe('fr');
+    await expect(page.getByRole('link', { name: 'Trouver une borne' }).first()).toBeVisible();
+  });
+});

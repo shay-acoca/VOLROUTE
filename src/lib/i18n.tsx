@@ -11,6 +11,8 @@ export const LANGS: { id: Lang; label: string; rtl: boolean }[] = [
 
 /** Interface strings. Long-form guides are in English for now (see README). */
 const en = {
+  /** car data labels */
+  kRange: 'Range', kConsumption: 'Consumption', kEnergy: 'Energy', kCost: 'Cost', kPower: 'Power', kDistance: 'Distance', kBattery: 'Battery', kBatteryLeft: 'Battery left', kTo80: 'To 80 %',
   home: 'Home', anatomy: 'Electric Anatomy', map: 'Charging Map', vehicles: 'Vehicles', route: 'Route Planner', homeCharging: 'Home Charging', battery: 'Battery Health', care: 'Vehicle Care', ai: 'Volt AI', garage: 'My Garage', dashboard: 'Dashboard',
   findCharger: 'Find a Charger', more: 'More', profile: 'Profile', slogan: 'The intelligence behind every electric journey.', heroTitle: 'Your next charge. Wherever life takes you.',
   ctaStations: 'Find Charging Stations', ctaVehicle: 'Select My Vehicle', ctaExplore: 'Explore Electric Intelligence',
@@ -24,6 +26,8 @@ const en = {
 type Dict = typeof en;
 
 const he: Dict = {
+  /** car data labels */
+  kRange: 'טווח', kConsumption: 'צריכה', kEnergy: 'אנרגיה', kCost: 'עלות', kPower: 'הספק', kDistance: 'מרחק', kBattery: 'סוללה', kBatteryLeft: 'סוללה שנותרה', kTo80: 'עד 80%',
   home: 'בית', anatomy: 'אנטומיה חשמלית', map: 'מפת טעינה', vehicles: 'רכבים', route: 'תכנון מסלול', homeCharging: 'טעינה ביתית', battery: 'בריאות הסוללה', care: 'תחזוקת הרכב', ai: 'Volt AI', garage: 'המוסך שלי', dashboard: 'לוח בקרה',
   findCharger: 'מצא עמדת טעינה', more: 'עוד', profile: 'פרופיל', slogan: 'האינטליגנציה שמאחורי כל נסיעה חשמלית.', heroTitle: 'הטעינה הבאה שלך. לאן שהחיים ייקחו אותך.',
   ctaStations: 'מצא עמדות טעינה', ctaVehicle: 'בחר את הרכב שלי', ctaExplore: 'גלה את הבינה החשמלית',
@@ -35,6 +39,8 @@ const he: Dict = {
   limited: 'תואם, הספק מוגבל', conditional: 'תואם בתנאים', unknown: 'מידע לא מספיק', compatible: 'תואם', careRoutine: 'תחזוקה שוטפת', careInspection: 'בדיקה מומלצת', carePro: 'טיפול מקצועי', availabilityUnknown: 'זמינות לא ידועה', findMyCharger: 'מצא לי עמדה', exploreEV: 'גלה רכבים חשמליים', discoverBattery: 'גלה את בינת הסוללה', demoTour: 'סיור הדגמה', credits: 'קרדיט לתמונות', noReach: 'אין עמדה בהישג יד עם רזרבת בטיחות של 10%. הורד מהירות, כבה צרכנים לא חיוניים ופנה לשירות דרך במידת הצורך.', arrival: 'הגעה', usablePower: 'הספק שמיש', chargeTime: 'טעינה עד 80%', cost: 'עלות', connector: 'מחבר', next: 'הבא', prev: 'חזרה', close: 'סגור',
 };
 const fr: Dict = {
+  /** car data labels */
+  kRange: 'Autonomie', kConsumption: 'Consommation', kEnergy: 'Énergie', kCost: 'Coût', kPower: 'Puissance', kDistance: 'Distance', kBattery: 'Batterie', kBatteryLeft: 'Batterie restante', kTo80: 'Jusqu’à 80 %',
   home: 'Accueil', anatomy: 'Anatomie électrique', map: 'Carte des bornes', vehicles: 'Véhicules', route: 'Planificateur', homeCharging: 'Recharge à domicile', battery: 'Santé batterie', care: 'Entretien', ai: 'Volt AI', garage: 'Mon garage', dashboard: 'Tableau de bord',
   findCharger: 'Trouver une borne', more: 'Plus', profile: 'Profil', slogan: "L'intelligence derrière chaque trajet électrique.", heroTitle: 'Votre prochaine recharge. Où que la vie vous mène.',
   ctaStations: 'Trouver des bornes', ctaVehicle: 'Choisir mon véhicule', ctaExplore: "Explorer l'intelligence électrique",
@@ -46,6 +52,8 @@ const fr: Dict = {
   limited: 'Compatible, puissance limitée', conditional: 'Compatible sous conditions', unknown: 'Informations insuffisantes', compatible: 'Compatible', careRoutine: 'Entretien courant', careInspection: 'Inspection recommandée', carePro: 'Intervention professionnelle', availabilityUnknown: 'Disponibilité inconnue', findMyCharger: 'Find My Charger', exploreEV: 'Explorer les véhicules électriques', discoverBattery: "Découvrir l'intelligence batterie", demoTour: 'Visite guidée', credits: 'Crédits photo', noReach: "Aucune borne n'est atteignable avec une réserve de sécurité de 10 %. Réduisez la vitesse, coupez les consommateurs non essentiels et contactez l'assistance si nécessaire.", arrival: 'Arrivée', usablePower: 'Puissance utilisable', chargeTime: 'Recharge à 80 %', cost: 'Coût', connector: 'Connecteur', next: 'Suivant', prev: 'Retour', close: 'Fermer',
 };
 const ru: Dict = {
+  /** car data labels */
+  kRange: 'Запас хода', kConsumption: 'Расход', kEnergy: 'Энергия', kCost: 'Стоимость', kPower: 'Мощность', kDistance: 'Расстояние', kBattery: 'Батарея', kBatteryLeft: 'Остаток заряда', kTo80: 'До 80 %',
   home: 'Главная', anatomy: 'Анатомия электромобиля', map: 'Карта зарядок', vehicles: 'Автомобили', route: 'Маршрут', homeCharging: 'Домашняя зарядка', battery: 'Здоровье батареи', care: 'Обслуживание', ai: 'Volt AI', garage: 'Мой гараж', dashboard: 'Панель',
   findCharger: 'Найти зарядку', more: 'Ещё', profile: 'Профиль', slogan: 'Интеллект каждой электрической поездки.', heroTitle: 'Ваша следующая зарядка. Куда бы ни вела жизнь.',
   ctaStations: 'Найти зарядные станции', ctaVehicle: 'Выбрать мой автомобиль', ctaExplore: 'Исследовать электроинтеллект',
@@ -57,6 +65,8 @@ const ru: Dict = {
   limited: 'Совместима, мощность ограничена', conditional: 'Совместима при условиях', unknown: 'Недостаточно данных', compatible: 'Совместима', careRoutine: 'Плановый уход', careInspection: 'Рекомендуемая проверка', carePro: 'Только специалист', availabilityUnknown: 'Доступность неизвестна', findMyCharger: 'Найти мою зарядку', exploreEV: 'Электромобили', discoverBattery: 'Интеллект батареи', demoTour: 'Демо-тур', credits: 'Авторы фото', noReach: 'Ни одна станция не достижима с резервом 10 %. Снизьте скорость, отключите лишние потребители и при необходимости вызовите помощь.', arrival: 'Прибытие', usablePower: 'Доступная мощность', chargeTime: 'Зарядка до 80 %', cost: 'Стоимость', connector: 'Разъём', next: 'Далее', prev: 'Назад', close: 'Закрыть',
 };
 const ar: Dict = {
+  /** car data labels */
+  kRange: 'المدى', kConsumption: 'الاستهلاك', kEnergy: 'الطاقة', kCost: 'التكلفة', kPower: 'القدرة', kDistance: 'المسافة', kBattery: 'البطارية', kBatteryLeft: 'البطارية المتبقية', kTo80: 'حتى 80٪',
   home: 'الرئيسية', anatomy: 'تشريح السيارة الكهربائية', map: 'خريطة الشحن', vehicles: 'السيارات', route: 'مخطط المسار', homeCharging: 'الشحن المنزلي', battery: 'صحة البطارية', care: 'صيانة السيارة', ai: 'Volt AI', garage: 'مرآبي', dashboard: 'لوحة التحكم',
   findCharger: 'ابحث عن شاحن', more: 'المزيد', profile: 'الملف', slogan: 'الذكاء وراء كل رحلة كهربائية.', heroTitle: 'شحنتك القادمة. أينما أخذتك الحياة.',
   ctaStations: 'ابحث عن محطات الشحن', ctaVehicle: 'اختر سيارتي', ctaExplore: 'اكتشف الذكاء الكهربائي',
@@ -76,7 +86,15 @@ const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void; t: (k: Key) 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(() => {
     try {
-      return (localStorage.getItem('voltroute:lang') as Lang) || 'en';
+      const saved = localStorage.getItem('voltroute:lang') as Lang | null;
+      if (saved && LANGS.some((l) => l.id === saved)) return saved;
+      // first visit: follow the browser's language when the app has it, so a French browser gets
+      // the French interface instead of an automatic translation ("Range" → "Plage")
+      for (const pref of navigator.languages ?? [navigator.language]) {
+        const id = pref.slice(0, 2).toLowerCase() as Lang;
+        if (LANGS.some((l) => l.id === id)) return id;
+      }
+      return 'en';
     } catch {
       return 'en';
     }

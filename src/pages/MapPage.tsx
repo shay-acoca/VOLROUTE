@@ -190,7 +190,7 @@ export default function MapPage() {
                   </div>
                   {vehicle ? (
                     <dl className="mt-2 grid grid-cols-3 gap-x-2 gap-y-1 text-[11px] text-titanium">
-                      <div><dt className="sr-only">Distance</dt><dd>{c.km} km{c.road ? '' : '*'} · {fmtMin(c.minutes)}</dd></div>
+                      <div><dt className="sr-only">{t('kDistance')}</dt><dd>{c.km} km{c.road ? '' : '*'} · {fmtMin(c.minutes)}</dd></div>
                       <div><dt className="sr-only">{t('arrival')}</dt><dd>{t('arrival')} {c.arrivalSoc}%</dd></div>
                       <div><dt className="sr-only">{t('usablePower')}</dt><dd>{c.compat.kw ? `${c.compat.kw} kW` : 'kW ?'} {c.compat.connector ?? ''}</dd></div>
                       <div className="col-span-2"><dt className="sr-only">{t('chargeTime')}</dt><dd>{c.chargeMinutes !== undefined ? `${t('chargeTime')}: ~${fmtMin(c.chargeMinutes)} · ~₪${c.chargeCost}` : `${t('chargeTime')}: ?`}</dd></div>
@@ -337,7 +337,7 @@ function StationCard({ s, vehicle, soc, here, prices, favorite, onCompare }: { s
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
         <div><dt className="label">Address</dt><dd>{s.address ?? 'Not mapped'}</dd></div>
         <div><dt className="label">GPS</dt><dd>{s.lat.toFixed(5)}, {s.lon.toFixed(5)}</dd></div>
-        <div><dt className="label">Distance</dt><dd>~{km} km (estimate)</dd></div>
+        <div><dt className="label">{t('kDistance')}</dt><dd>~{km} km (estimate)</dd></div>
         <div className="col-span-2 sm:col-span-3"><dt className="label">Connectors</dt><dd>{s.sockets.length ? s.sockets.map((x) => `${x.count}× ${label(x.type)}${x.kw ? ` ${x.kw} kW` : ''} (${['ccs2', 'chademo', 'tesla', 'gbt'].includes(x.type) ? 'DC' : 'AC'})`).join(' · ') : 'Not mapped'}</dd></div>
         <div><dt className="label">Charging points</dt><dd>{s.capacity ?? 'Not mapped'}</dd></div>
         <div><dt className="label">Hours</dt><dd>{s.hours ?? 'Not mapped'}</dd></div>

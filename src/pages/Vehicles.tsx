@@ -40,7 +40,7 @@ export default function Vehicles() {
                   <h2 className="text-xl font-semibold">{v.brand} {v.model}</h2>
                   <p className="text-sm text-titanium">{v.version} · {v.period}</p>
                   <dl className="mt-3 grid grid-cols-4 gap-2 text-sm">
-                    <div><dt className="label">Battery</dt><dd>{v.batteryKwh} kWh</dd></div>
+                    <div><dt className="label">{t('kBattery')}</dt><dd>{v.batteryKwh} kWh</dd></div>
                     <div><dt className="label">WLTP</dt><dd>{v.wltpKm} km</dd></div>
                     <div><dt className="label">DC</dt><dd>{v.dcKw} kW</dd></div>
                     <div><dt className="label">10→80</dt><dd>{v.dc1080Min} min</dd></div>

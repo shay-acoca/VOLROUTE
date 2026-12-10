@@ -4,6 +4,7 @@ import { batteryGuides } from '../lib/advice';
 import { consumption, DEFAULT_CONDITIONS, type Conditions } from '../lib/core';
 import { wltpKwh100 } from '../data/vehicles';
 import { useStore } from '../lib/store';
+import { useT } from '../lib/i18n';
 import { EvSchematic } from '../components/EvSchematic';
 import { Note, PageHeader, Stat, VehicleSelect, Wrap, setSoc, useVehicle } from '../components/ui';
 
@@ -77,6 +78,7 @@ function History() {
 interface Scenario { label: string; kwh100: number; used: number; left: number; cost: number; range: number }
 
 function Optimizer() {
+  const { t } = useT();
   const { vehicle, soc } = useVehicle();
   const prices = useStore((s) => s.prices);
   const [c, setC] = useState<Conditions>(DEFAULT_CONDITIONS);
@@ -112,7 +114,7 @@ function Optimizer() {
         </div>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat label="Consumption" value={`${r.kwh100}`} sub="kWh/100 km" />
+            <Stat label={t('kConsumption')} value={`${r.kwh100}`} sub="kWh/100 km" />
             <Stat label="Energy used" value={`${used} kWh`} />
             <Stat label="Battery left" value={`${left}%`} sub={left < 10 ? 'Below a safe reserve' : undefined} />
             <Stat label="Trip cost" value={`₪${cost}`} sub={`at ₪${price}/kWh`} />
@@ -121,7 +123,7 @@ function Optimizer() {
             <div className="flex flex-wrap items-center gap-2"><p className="me-auto font-medium">Compare two scenarios</p><button className="btn btn-ghost !min-h-9 text-xs" onClick={() => setSaved(now)} data-testid="save-scenario">Save as scenario A</button></div>
             {saved ? (
               <table className="mt-3 w-full text-sm"><thead className="text-titanium"><tr><th className="text-start font-normal" /><th className="text-start font-normal">A · {saved.label}</th><th className="text-start font-normal">B · {now.label}</th></tr></thead>
-                <tbody>{([['Consumption', 'kwh100', ' kWh/100'], ['Energy', 'used', ' kWh'], ['Battery left', 'left', '%'], ['Range', 'range', ' km'], ['Cost', 'cost', ' ₪']] as const).map(([l, k, u]) => (
+                <tbody>{([[t('kConsumption'), 'kwh100', ' kWh/100'], [t('kEnergy'), 'used', ' kWh'], [t('kBatteryLeft'), 'left', '%'], [t('kRange'), 'range', ' km'], [t('kCost'), 'cost', ' ₪']] as const).map(([l, k, u]) => (
                   <tr key={k} className="border-t border-titanium/10"><td className="py-1.5 text-titanium">{l}</td><td>{saved[k]}{u}</td><td>{now[k]}{u} <span className={now[k] === saved[k] ? 'text-titanium' : (k === 'left' || k === 'range' ? now[k] > saved[k] : now[k] < saved[k]) ? 'text-energy' : 'text-amber'}>({now[k] - saved[k] >= 0 ? '+' : ''}{Math.round((now[k] - saved[k]) * 10) / 10})</span></td></tr>
                 ))}</tbody></table>
             ) : <p className="mt-2 text-sm text-titanium">Save the current settings, then change speed, A/C or price to see the difference.</p>}
