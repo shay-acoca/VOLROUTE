@@ -120,12 +120,12 @@ npm run lint         # oxlint
 npm run typecheck
 npm test             # 44 unit tests: calculators, recommendations, trip check, film script and story
 npm run build
-npm run test:e2e     # 28 Playwright tests, desktop and mobile emulation, WebGL in software
+npm run test:e2e     # 45 Playwright tests, desktop and mobile emulation, WebGL in software
 ```
 
 <div dir="rtl">
 
-ה-CI מריץ את כולן בכל push. בדיקות הקצה לקצה בודקות גם שכל דף נכנס במסך טלפון בלי גלילה אופקית.
+ה-CI מריץ את כולן בכל push. חבילת בדיקות רספונסיביות (e2e/responsive.spec.ts) פותחת כל דף ברוחב 320 עד 1920 פיקסלים, לאורך ולרוחב, ונכשלת על גלילה אופקית (נמדדת מול רוחב המסך), פקדים קטנים מיעד מגע של 44 פיקסלים, שגיאות JavaScript ותמונות שבורות; היא בודקת גם את תפריט הטלפון (פוקוס נשאר בתפריט, Escape, נעילת גלילה, ימין לשמאל), את חלונית המפה ואת העוזר כשהמקלדת פתוחה. הבדיקות רצות באמולציה של Chromium, לא על מכשירים אמיתיים.
 
 ## מצב הפרויקט
 

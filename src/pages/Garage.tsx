@@ -64,13 +64,13 @@ export default function Garage() {
                   {c.uid === activeUid ? <span className="rounded-full bg-electric/15 px-2 py-0.5 text-xs text-electric">Active</span> : <button className="text-xs text-electric" onClick={() => setState((s) => ({ ...s, activeCar: c.uid }))}>Make active</button>}
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                  <label><span className="label">Nickname</span><input className="field mt-1 !min-h-9" value={c.nickname ?? ''} onChange={(e) => patchCar(c.uid, { nickname: e.target.value })} /></label>
-                  <label><span className="label">Odometer</span><input className="field mt-1 !min-h-9" type="number" value={c.odometerKm ?? ''} onChange={(e) => patchCar(c.uid, { odometerKm: Number(e.target.value) })} /></label>
-                  <label><span className="label">Battery %</span><input className="field mt-1 !min-h-9" type="number" min={0} max={100} value={c.socPct ?? ''} onChange={(e) => patchCar(c.uid, { socPct: Math.min(100, Number(e.target.value)) })} /></label>
+                  <label><span className="label">Nickname</span><input className="field mt-1 !min-h-9 tap:!min-h-11" value={c.nickname ?? ''} onChange={(e) => patchCar(c.uid, { nickname: e.target.value })} /></label>
+                  <label><span className="label">Odometer</span><input className="field mt-1 !min-h-9 tap:!min-h-11" type="number" value={c.odometerKm ?? ''} onChange={(e) => patchCar(c.uid, { odometerKm: Number(e.target.value) })} /></label>
+                  <label><span className="label">Battery %</span><input className="field mt-1 !min-h-9 tap:!min-h-11" type="number" min={0} max={100} value={c.socPct ?? ''} onChange={(e) => patchCar(c.uid, { socPct: Math.min(100, Number(e.target.value)) })} /></label>
                   <div><span className="label">{t('kRange')}</span><p className="mt-2">~{rangeKm(v, c.socPct ?? 0)} km</p></div>
                 </div>
                 {next && <p className="mt-3 text-sm"><span className="label">Next maintenance</span> <Link to="/care" className={next.state === 'due' ? 'text-alert' : next.state === 'soon' ? 'text-amber' : 'text-titanium'}>{next.item.title} — {next.detail}</Link></p>}
-                <p className="mt-3 text-xs text-titanium">WLTP use {wltpKwh100(v)} kWh/100 km · {mine.length} charge{mine.length === 1 ? '' : 's'} logged · <button className="text-alert" onClick={() => setState((s) => ({ ...s, cars: s.cars.filter((x) => x.uid !== c.uid), activeCar: s.activeCar === c.uid ? undefined : s.activeCar }))}>Remove</button></p>
+                <p className="mt-3 text-xs text-titanium">WLTP use {wltpKwh100(v)} kWh/100 km · {mine.length} charge{mine.length === 1 ? '' : 's'} logged · <button className="text-alert tap:-my-3 tap:min-h-11 tap:px-1" onClick={() => setState((s) => ({ ...s, cars: s.cars.filter((x) => x.uid !== c.uid), activeCar: s.activeCar === c.uid ? undefined : s.activeCar }))}>Remove</button></p>
                 </div>
               </article>
             );

@@ -71,6 +71,8 @@ export default function Care() {
                     const on = part === p.id;
                     return (
                       <g key={p.id} role="button" tabIndex={0} aria-label={`${p.label}: ${st}`} aria-pressed={on} className="cursor-pointer focus:outline-none" onClick={() => setPart(on ? undefined : p.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setPart(on ? undefined : p.id))} data-testid={`part-${p.id}`}>
+                        {/* a wider, invisible target for fingers */}
+                        <circle cx={p.x} cy={p.y} r={26} fill="transparent" />
                         <circle cx={p.x} cy={p.y} r={on ? 13 : 10} fill={DOT[st]} fillOpacity={on ? 0.35 : 0.18} stroke={DOT[st]} strokeWidth={on ? 2.5 : 1.5} />
                         <circle cx={p.x} cy={p.y} r="3.5" fill={DOT[st]} />
                       </g>
@@ -94,8 +96,8 @@ export default function Care() {
                       <p className="mt-2 text-xs text-titanium">{item.everyMonths ? `Typical: every ${item.everyMonths} month${item.everyMonths > 1 ? 's' : ''}` : ''}{item.everyMonths && item.everyKm ? ' or ' : ''}{item.everyKm ? `every ${item.everyKm.toLocaleString('en')} km` : ''}{!item.everyMonths && !item.everyKm ? 'Per manufacturer schedule' : ''}</p>
                       {(item.everyMonths || item.everyKm) && (
                         <div className="mt-3 flex flex-wrap items-end gap-2">
-                          <label className="text-xs"><span className="label">Last done</span><input className="field mt-1 !min-h-9" type="date" value={log[item.id]?.date ?? ''} onChange={(e) => update(item.id, { date: e.target.value })} /></label>
-                          {item.everyKm && <label className="text-xs"><span className="label">At km</span><input className="field mt-1 !min-h-9 w-28" type="number" value={log[item.id]?.km ?? ''} onChange={(e) => update(item.id, { km: Number(e.target.value) })} /></label>}
+                          <label className="text-xs"><span className="label">Last done</span><input className="field mt-1 !min-h-9 tap:!min-h-11" type="date" value={log[item.id]?.date ?? ''} onChange={(e) => update(item.id, { date: e.target.value })} /></label>
+                          {item.everyKm && <label className="text-xs"><span className="label">At km</span><input className="field mt-1 !min-h-9 w-28 tap:!min-h-11" type="number" value={log[item.id]?.km ?? ''} onChange={(e) => update(item.id, { km: Number(e.target.value) })} /></label>}
                           <span className={`ms-auto text-sm ${STATE[state]}`}>{detail}</span>
                         </div>
                       )}

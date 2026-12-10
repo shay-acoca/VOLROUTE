@@ -106,10 +106,10 @@ npm run lint         # oxlint
 npm run typecheck
 npm test             # 44 unit tests: calculators, recommendations, trip check, film script and story
 npm run build
-npm run test:e2e     # 28 Playwright tests, desktop and mobile emulation, WebGL in software
+npm run test:e2e     # 45 Playwright tests, desktop and mobile emulation, WebGL in software
 ```
 
-CI runs all of them on every push. The end-to-end tests include a check that every page fits a phone screen without horizontal scrolling.
+CI runs all of them on every push. A responsive suite (e2e/responsive.spec.ts) opens every page from 320 px phones to 1920 px screens, in portrait and landscape, and fails on horizontal overflow (measured against the screen width), controls under a 44 px touch target, script errors and broken images; it also checks the phone menu (focus kept inside, Escape, scroll lock, right to left), the map sheet and the assistant with the keyboard up. These run in Chromium emulation, not on real devices.
 
 ## Project status
 

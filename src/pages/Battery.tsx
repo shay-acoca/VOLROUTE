@@ -31,7 +31,7 @@ export default function Battery() {
       <Wrap className="pb-10">
         <h2 className="text-2xl font-semibold">Guides{vehicle ? ` for ${vehicle.chemistry} batteries` : ''}</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {guides.map((g) => <details key={g.id} className="panel p-4" open={g.id === 'daily'}><summary className="cursor-pointer font-medium">{g.title}</summary><p className="mt-2 text-sm leading-relaxed text-titanium">{g.body}</p></details>)}
+          {guides.map((g) => <details key={g.id} className="panel p-4" open={g.id === 'daily'}><summary className="tap:py-2.5 cursor-pointer font-medium">{g.title}</summary><p className="mt-2 text-sm leading-relaxed text-titanium">{g.body}</p></details>)}
         </div>
       </Wrap>
       <History />
@@ -109,8 +109,8 @@ function Optimizer() {
           <label className="block"><span className="label">Battery at start: {startSoc}%</span><input type="range" min={5} max={100} value={startSoc} onChange={(e) => setStartSoc(Number(e.target.value))} className="w-full accent-electric" /></label>
           <label className="block"><span className="label">Average consumption (kWh/100 km)</span><input className="field mt-1" type="number" step="0.1" min={8} max={40} value={b} onChange={(e) => setBase(Number(e.target.value) || undefined)} /></label>
           <label className="block"><span className="label">Electricity price (₪/kWh)</span><input className="field mt-1" type="number" step="0.01" min={0} max={5} value={price} onChange={(e) => setPrice(Number(e.target.value))} /></label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={c.ac} onChange={(e) => setC({ ...c, ac: e.target.checked })} /> Climate control on</label>
-          <div className="flex gap-1" role="group" aria-label="Driving style">{(['eco', 'normal', 'sporty'] as const).map((s) => <button key={s} onClick={() => setC({ ...c, style: s })} className={`flex-1 rounded-full px-3 py-1.5 text-sm capitalize ${c.style === s ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>{s}</button>)}</div>
+          <label className="flex items-center gap-2 text-sm tap:min-h-11"><input type="checkbox" checked={c.ac} onChange={(e) => setC({ ...c, ac: e.target.checked })} /> Climate control on</label>
+          <div className="flex gap-1" role="group" aria-label="Driving style">{(['eco', 'normal', 'sporty'] as const).map((s) => <button key={s} onClick={() => setC({ ...c, style: s })} className={`flex-1 rounded-full px-3 py-1.5 text-sm capitalize tap:min-h-11 ${c.style === s ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>{s}</button>)}</div>
         </div>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -120,7 +120,7 @@ function Optimizer() {
             <Stat label="Trip cost" value={`₪${cost}`} sub={`at ₪${price}/kWh`} />
           </div>
           <div className="panel p-4" aria-label="Scenario comparison">
-            <div className="flex flex-wrap items-center gap-2"><p className="me-auto font-medium">Compare two scenarios</p><button className="btn btn-ghost !min-h-9 text-xs" onClick={() => setSaved(now)} data-testid="save-scenario">Save as scenario A</button></div>
+            <div className="flex flex-wrap items-center gap-2"><p className="me-auto font-medium">Compare two scenarios</p><button className="btn btn-ghost !min-h-9 text-xs tap:!min-h-11" onClick={() => setSaved(now)} data-testid="save-scenario">Save as scenario A</button></div>
             {saved ? (
               <table className="mt-3 w-full text-sm"><thead className="text-titanium"><tr><th className="text-start font-normal" /><th className="text-start font-normal">A · {saved.label}</th><th className="text-start font-normal">B · {now.label}</th></tr></thead>
                 <tbody>{([[t('kConsumption'), 'kwh100', ' kWh/100'], [t('kEnergy'), 'used', ' kWh'], [t('kBatteryLeft'), 'left', '%'], [t('kRange'), 'range', ' km'], [t('kCost'), 'cost', ' ₪']] as const).map(([l, k, u]) => (
@@ -130,7 +130,7 @@ function Optimizer() {
           </div>
           <p className="text-sm text-titanium">Range at {startSoc}% in these conditions: about {range} km. Speed {sign(r.factors.speed)}, climate {sign(r.factors.climate)}, style {sign(r.factors.style)} versus the base.</p>
           <div className="panel p-4">
-            <div className="flex items-center justify-between"><p className="font-medium">{regen ? 'Regenerative braking: wheels → motor → battery' : 'Driving: battery → motor → wheels'}</p><button className="btn btn-ghost !min-h-9 text-xs" onClick={() => setRegen((x) => !x)}>{regen ? 'Show driving' : 'Show braking'}</button></div>
+            <div className="flex items-center justify-between"><p className="font-medium">{regen ? 'Regenerative braking: wheels → motor → battery' : 'Driving: battery → motor → wheels'}</p><button className="btn btn-ghost !min-h-9 tap:!min-h-11 text-xs" onClick={() => setRegen((x) => !x)}>{regen ? 'Show driving' : 'Show braking'}</button></div>
             <EvSchematic focus={regen ? 'regen' : 'motor'} flow={regen ? 'regen' : 'drive'} soc={left} />
           </div>
           <Note>Educational model, not a prediction: elevation, wind, tyres, battery temperature and traffic are not included. Your car’s own estimate is the reference while driving.</Note>

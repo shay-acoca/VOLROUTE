@@ -280,8 +280,10 @@ for (const path of ['/', '/map', '/vehicles', '/route', '/home-charging', '/home
     await offline(page);
     await page.goto(path);
     await expect(page.locator('main')).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(1);
+    // against the screen width: a phone browser widens its layout to fit an overflow, so innerWidth would hide it
+    const width = page.viewportSize()!.width;
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(overflow - width).toBeLessThanOrEqual(1);
     await expect(page.getByRole('navigation', { name: 'Main (mobile)' })).toBeVisible();
   });
 }

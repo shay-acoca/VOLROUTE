@@ -24,8 +24,8 @@ export default function Vehicles() {
         <Matcher />
         <h2 className="mb-4 mt-14 text-2xl font-semibold tracking-tight">All versions</h2>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Brand">
-          <button onClick={() => setBrand('')} className={`rounded-full px-3 py-1.5 text-sm ${!brand ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>All ({VEHICLES.length})</button>
-          {brands.map((b) => <button key={b} onClick={() => setBrand(b)} className={`rounded-full px-3 py-1.5 text-sm ${brand === b ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>{b}</button>)}
+          <button onClick={() => setBrand('')} className={`rounded-full px-3 py-1.5 text-sm tap:min-h-11 ${!brand ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>All ({VEHICLES.length})</button>
+          {brands.map((b) => <button key={b} onClick={() => setBrand(b)} className={`rounded-full px-3 py-1.5 text-sm tap:min-h-11 ${brand === b ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>{b}</button>)}
         </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((v) => {
@@ -46,9 +46,9 @@ export default function Vehicles() {
                     <div><dt className="label">10→80</dt><dd>{v.dc1080Min} min</dd></div>
                   </dl>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <button className="btn btn-primary !min-h-9 text-xs" onClick={() => setVehicle(v.id)}>{t('setVehicle')}</button>
-                    <Link to={`/vehicles/${v.id}`} className="btn btn-ghost !min-h-9 text-xs">Details</Link>
-                    <label className="btn btn-ghost !min-h-9 text-xs"><input type="checkbox" checked={cmp.includes(v.id)} onChange={(e) => setCmp((c) => (e.target.checked ? [...c, v.id].slice(-3) : c.filter((x) => x !== v.id)))} /> {t('compare')}</label>
+                    <button className="btn btn-primary !min-h-9 text-xs tap:!min-h-11" onClick={() => setVehicle(v.id)}>{t('setVehicle')}</button>
+                    <Link to={`/vehicles/${v.id}`} className="btn btn-ghost !min-h-9 text-xs tap:!min-h-11">Details</Link>
+                    <label className="btn btn-ghost !min-h-9 text-xs tap:!min-h-11"><input type="checkbox" checked={cmp.includes(v.id)} onChange={(e) => setCmp((c) => (e.target.checked ? [...c, v.id].slice(-3) : c.filter((x) => x !== v.id)))} /> {t('compare')}</label>
                   </div>
                 </div>
               </article>
@@ -148,7 +148,7 @@ function Matcher() {
               {photo && <PhotoFrame photo={photo} className="aspect-[16/9]" />}
               <div className="p-4">
                 <p className="label">#{i + 1} · match score {p.score}/100</p>
-                <Link to={`/vehicles/${p.vehicle.id}`} className="mt-1 block text-lg font-semibold hover:text-electric">{p.vehicle.brand} {p.vehicle.model}</Link>
+                <Link to={`/vehicles/${p.vehicle.id}`} className="mt-1 block text-lg font-semibold hover:text-electric tap:py-2">{p.vehicle.brand} {p.vehicle.model}</Link>
                 <p className="text-xs text-titanium">{p.vehicle.version}</p>
                 <ul className="mt-3 space-y-1.5 text-sm text-titanium">{p.reasons.map((r) => <li key={r}>· {r}</li>)}</ul>
               </div>

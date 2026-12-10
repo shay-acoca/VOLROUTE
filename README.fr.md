@@ -106,10 +106,10 @@ npm run lint         # oxlint
 npm run typecheck
 npm test             # 44 tests unitaires : calculs, recommandations, trajets, scénario et histoire du film
 npm run build
-npm run test:e2e     # 28 tests Playwright, ordinateur et mobile émulé, WebGL logiciel
+npm run test:e2e     # 45 tests Playwright, ordinateur et mobile émulé, WebGL logiciel
 ```
 
-La CI les lance tous à chaque push. Les tests de bout en bout vérifient aussi que chaque page tient sur un écran de téléphone sans défilement horizontal.
+La CI les lance tous à chaque push. Une suite responsive (e2e/responsive.spec.ts) ouvre chaque page de 320 px à 1920 px, en portrait et en paysage, et échoue en cas de débordement horizontal (mesuré par rapport à la largeur de l’écran), de commande plus petite qu’une cible tactile de 44 px, d’erreur JavaScript ou d’image cassée ; elle vérifie aussi le menu mobile (focus gardé dans le menu, Échap, défilement bloqué, droite à gauche), le panneau de la carte et l’assistant clavier ouvert. Ces tests tournent en émulation Chromium, pas sur de vrais appareils.
 
 ## État du projet
 
