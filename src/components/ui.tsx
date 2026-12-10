@@ -11,7 +11,8 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow: string; titl
   return (
     <header className="mx-auto max-w-[1440px] px-4 pb-6 pt-10 sm:px-6 lg:pt-14">
       <p className="eyebrow">{eyebrow}</p>
-      <h1 className="mt-3 max-w-4xl text-3xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
+      {/* page titles in the display face of the film and the home page: one voice across the site */}
+      <h1 className="display mt-3 max-w-4xl text-4xl sm:text-6xl">{title}</h1>
       {children && <div className="mt-4 max-w-3xl text-titanium">{children}</div>}
     </header>
   );
@@ -42,7 +43,7 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
   return (
     <div className="panel p-4">
       <p className="label">{label}</p>
-      <p className="mt-1 text-2xl font-semibold">{value}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
       {sub && <p className="mt-1 text-xs text-titanium">{sub}</p>}
     </div>
   );

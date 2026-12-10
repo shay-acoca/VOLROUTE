@@ -49,11 +49,17 @@ html.menu-open, html.menu-open body { overflow: hidden; overscroll-behavior: non
 
 .panel { background: linear-gradient(180deg, color-mix(in oklab, var(--color-carbon) 96%, white 2%), color-mix(in oklab, var(--color-carbon) 90%, transparent)); border: 1px solid rgb(236 235 230 / 0.1); border-radius: 4px; }
 .panel-lift { box-shadow: 0 30px 80px -40px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(57 132 255 / 0.06); backdrop-filter: blur(14px); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 46px; padding: 0 1.5rem; border-radius: 0; font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; transition: background .25s, color .25s, border-color .25s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 46px; padding: 0 1.5rem; border-radius: 0; font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; transition: background .25s, color .25s, border-color .25s, transform .12s; }
 .btn-primary { background: var(--color-ice); color: var(--color-obsidian); }
 .btn-primary:hover { background: #ffffff; }
+.btn-primary:active { background: #d9d8d2; }
 .btn-ghost { border: 1px solid rgb(236 235 230 / 0.32); color: var(--color-ice); }
-.btn-ghost:hover { border-color: var(--color-ice); }
+.btn-ghost:hover { border-color: var(--color-ice); background: rgb(236 235 230 / 0.05); }
+.btn-ghost:active { background: rgb(236 235 230 / 0.1); }
+/* every button answers the same way: a press settles it, focus draws a clear ring, disabled steps back */
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--color-electric); outline-offset: 3px; }
+.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; transform: none; }
 [dir='rtl'] .btn { letter-spacing: 0; }
 .wordmark { font-family: var(--font-display); font-stretch: 150%; font-weight: 600; font-size: 13px; letter-spacing: 0.14em; }
 @media (min-width: 640px) { .wordmark { font-size: 17px; letter-spacing: 0.18em; } }
@@ -63,7 +69,9 @@ html.menu-open, html.menu-open body { overflow: hidden; overscroll-behavior: non
 .display { font-family: var(--font-display); font-stretch: 112%; font-weight: 300; letter-spacing: -0.012em; line-height: 0.98; text-wrap: balance; }
 [dir='rtl'] .display { letter-spacing: 0; font-weight: 400; }
 .mono { font-family: var(--font-mono); font-stretch: 80%; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
-.field { width: 100%; min-height: 44px; border-radius: 0; background: var(--color-obsidian); border: 1px solid rgb(195 203 212 / 0.18); padding: 0 .85rem; color: var(--color-ice); }
+.field { width: 100%; min-height: 44px; border-radius: 0; background: var(--color-obsidian); border: 1px solid rgb(195 203 212 / 0.18); padding: 0 .85rem; color: var(--color-ice); transition: border-color .2s; }
+.field:hover { border-color: rgb(195 203 212 / 0.32); }
+.field:focus { border-color: var(--color-electric); }
 .label { font-family: var(--font-mono); font-stretch: 80%; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-titanium); }
 .eyebrow { font-family: var(--font-mono); font-stretch: 80%; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-electric); }
 .metal { background: linear-gradient(180deg, #f4f7fa 0%, #c3cbd4 55%, #7d8794 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }

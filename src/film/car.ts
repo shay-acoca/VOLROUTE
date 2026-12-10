@@ -9,15 +9,16 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { carbonTextures, inletTexture } from './textures';
 import { beamMaterial, ghostMaterial } from './shaders';
+import { createWheels, TYRE_R } from './wheel';
 
 export const MODEL_URL = '/models/voltroute-gt.glb';
 
 /**
- * Heading of a wheel's axle in the ground plane (radians, from +x towards +z), from its rim: seen
- * from above, the rim's vertices spread along the wheel's plane, so the axle is the direction in
- * which they spread least.
+ * Heading of a wheel's axle in the ground plane (radians, from +x towards +z), from a part that lies
+ * in the wheel's plane (the brake disc): seen from above, its vertices spread along that plane, so
+ * the axle is the direction in which they spread least.
  */
-function axleYaw(rim: THREE.Object3D): number {
+function axleYaw(part: THREE.Object3D): number {
   const v = new THREE.Vector3();
   let n = 0;
   let mx = 0;
@@ -25,7 +26,7 @@ function axleYaw(rim: THREE.Object3D): number {
   let xx = 0;
   let zz = 0;
   let xz = 0;
-  rim.traverse((o) => {
+  part.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
     const pos = mesh.geometry.getAttribute('position');
@@ -103,8 +104,8 @@ export interface CarRig {
   setScan(z: number): void;
   setExplode(t: number, lift?: number): void;
   setHeadlights(v: number, time: number, beams?: number): void;
-  /** Turns the wheels for this distance travelled (metres), without slipping. */
-  roll(distance: number): void;
+  /** Turns the wheels for this distance travelled (metres), without slipping; speed in m/s sets the blur. */
+  roll(distance: number, speed?: number): void;
   setPort(open: number): void;
   /** world position of the charge port inlet (where the plug goes) and its outward normal */
   port: { position: THREE.Vector3; normal: THREE.Vector3 };
@@ -147,7 +148,6 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
   const black = new THREE.MeshPhysicalMaterial({ color: '#0b0c0e', roughness: 0.5, sheen: 0.2, sheenRoughness: 0.8 });
   const alcantara = new THREE.MeshStandardMaterial({ color: '#1a1c20', roughness: 0.95 });
   const alu = new THREE.MeshStandardMaterial({ color: '#c4c9cf', metalness: 1, roughness: 0.32 });
-  const rim = new THREE.MeshPhysicalMaterial({ color: '#8d939a', metalness: 1, roughness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.1 });
   const caliper = new THREE.MeshPhysicalMaterial({ color: LOOK.caliper, metalness: 0.25, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
   // Lamps: a glossy lens over a chrome reflector, so they read as lamp units even when off, and
   // light up as a crisp LED signature rather than a flat white patch.
@@ -179,7 +179,6 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     else if (m === 'Interior 2' || m === 'Interior 1') mat = black;
     else if (m === 'Panel Sides' || m === 'Floormat') mat = alcantara;
     else if (m === 'Hardware') mat = alu;
-    else if (m === 'Rim2') mat = rim;
     else if (m === 'Brake') mat = caliper;
     else if (m === 'Headlight') mat = head;
     else if (m === 'Signallight') mat = signal;
@@ -200,6 +199,8 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
       mat = withAo;
     }
     mesh.material = mat;
+    // the source rims and tyres give way to the wheels built in wheel.ts
+    if (/^(Rim1|Rim2|Tireside|Tiretread)$/.test(m)) mesh.userData.replaced = true;
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     const nm = nameOf(mesh);
@@ -225,9 +226,10 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
   root.updateMatrixWorld(true);
   for (const n of ['WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR']) {
     const w = root.getObjectByName(n);
-    const rim = root.getObjectByName(`${n}Rim`);
-    if (!w || !rim) continue;
-    const yaw = axleYaw(rim);
+    // measured on the brake disc, a flat ring in the wheel's plane (the source rims are not shipped)
+    const disc = root.getObjectByName(`${n}BrakeDisc`);
+    if (!w || !disc) continue;
+    const yaw = axleYaw(disc);
     if (Math.abs(yaw) > 0.01) w.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), yaw);
   }
   root.updateMatrixWorld(true);
@@ -236,11 +238,9 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
   //   kingpin) → spin (roll about the axle) → the wheel. The caliper hangs on the steer group:
   //   it follows the wheel but does not turn with it. All start neutral: straight, no travel.
   const spinners: THREE.Object3D[] = [];
-  let tyreRadius = 0;
   for (const n of ['WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR']) {
     const w = root.getObjectByName(n);
     if (!w) continue;
-    tyreRadius = Math.max(tyreRadius, new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3()).y / 2);
     const corner = new THREE.Group();
     corner.name = `${n}Pivot`;
     w.getWorldPosition(corner.position);
@@ -261,8 +261,30 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     corner.userData.explode = w.userData.explode;
     spinners.push(spin);
   }
-  // rolling without slipping: angle = distance / radius (0.384 m for this tyre)
-  const rollRadius = tyreRadius > 0.2 ? tyreRadius : 0.38;
+  // rolling without slipping: angle = distance / radius of the tyre (0.385 m)
+  const rollRadius = TYRE_R;
+
+  // New wheels in place of the source rims and tyres (see wheel.ts): same hub, same size, built on
+  // the spin group's axle so they turn true; parented to the wheel node, which keeps its name.
+  const kit = createWheels();
+  root.updateMatrixWorld(true);
+  spinners.forEach((spin) => {
+    const w = spin.children.find((c) => /^Wheel(Front|Rear)[LR]$/.test(c.name));
+    if (!w) return;
+    const old: THREE.Mesh[] = [];
+    w.traverse((o) => (o as THREE.Mesh).isMesh && o.userData.replaced && old.push(o as THREE.Mesh));
+    for (const m of old) {
+      m.removeFromParent();
+      m.geometry.dispose();
+    }
+    const side = new THREE.Vector3().setFromMatrixPosition(spin.matrixWorld).x >= 0 ? 1 : -1;
+    const wheel = kit.make(side);
+    spin.add(wheel);
+    wheel.updateMatrixWorld(true);
+    w.attach(wheel);
+  });
+  let rolledLast = 0;
+  let spinAngle = 0;
 
   // Explode targets: offsets stored in each part's parent space.
   const parts: { o: THREE.Object3D; base: THREE.Vector3; off: THREE.Vector3 }[] = [];
@@ -336,14 +358,19 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     },
     setHeadlights(v, time, beamsVisible = 1) {
       const flicker = v > 0 && v < 1 ? 0.75 + 0.25 * Math.sin(time * 40) * Math.sin(time * 13) : 1;
-      head.emissiveIntensity = 2.6 * v * flicker;
+      // a crisp LED signature: bright enough to read as lit, not so bright that it blooms into a blur
+      head.emissiveIntensity = 2.0 * v * flicker;
       tail.emissiveIntensity = 1.5 * Math.min(1, v * 1.5);
       beamMat.uniforms.uAmount!.value = v * (1 - explodeNow) * 0.5 * beamsVisible;
       for (const b of beams) b.visible = v > 0.01 && explodeNow < 0.05 && beamsVisible > 0.01;
     },
-    roll(distance) {
-      const angle = distance / rollRadius;
-      for (const s of spinners) s.rotation.x = angle;
+    roll(distance, speed = 0) {
+      // the spokes turn with the road; at speed the blur disc takes over (see wheel.ts)
+      const omega = speed / rollRadius;
+      kit.setSpeed(omega);
+      spinAngle += ((distance - rolledLast) / rollRadius) * kit.spinShare(omega);
+      rolledLast = distance;
+      for (const s of spinners) s.rotation.x = spinAngle;
     },
     setPort(open) {
       // closed, the flap is the bodywork itself: only drawn once it starts to open

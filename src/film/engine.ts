@@ -182,7 +182,8 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(new ShaderPass(SanitizeShader));
     if (T.bloom) {
-      bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.5, 0.4, 0.92);
+      // a tight radius: lamps and the laser glow, without a halo that softens the car around them
+      bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.5, 0.26, 0.92);
       composer.addPass(bloom);
     }
     composer.addPass(new OutputPass());
@@ -392,16 +393,22 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     // the wheels roll with the ground under them: on the road the road moves under a car that stays
     // put; at the charging hub the floor is still and the car itself moves along z (both ways
     // when the visitor scrolls back)
-    rolled += s.hub > 0.5 ? s.carZ - lastCarZ : ms * raw;
+    const step = s.hub > 0.5 ? s.carZ - lastCarZ : ms * raw;
+    rolled += step;
+    // wheel speed for the blur: the road speed, or at the hub how fast the car itself moves
+    const wheelSpeed = s.hub > 0.5 ? Math.min(15, raw > 0 ? Math.abs(step) / raw : 0) : ms;
     lastCarZ = s.carZ;
     rig.position.z = s.carZ;
     if (car) {
       // clipping planes live in world space: follow the car when it moves; no scan = no clipping
       car.setScan(s.scanZ >= SCAN_FRONT - 1e-4 ? 1e3 : s.scanZ + s.carZ);
       car.setExplode(s.explode, s.lift);
-      car.setHeadlights(s.headlights, t, THREE.MathUtils.clamp((camera.position.z - s.carZ - 1.6) / 2.5, 0, 1));
+      // the beams show from beside the car; seen head-on they would fill the lens with haze and hide the front
+      const fromLamp = _t.set(camera.position.x, camera.position.y - 0.6, camera.position.z - s.carZ - 2.2);
+      const headOn = THREE.MathUtils.smoothstep(fromLamp.z / (fromLamp.length() || 1), 0.55, 0.9);
+      car.setHeadlights(s.headlights, t, THREE.MathUtils.clamp((camera.position.z - s.carZ - 1.6) / 2.5, 0, 1) * (1 - headOn));
       car.setPort(s.portOpen);
-      car.roll(rolled);
+      car.roll(rolled, wheelSpeed);
     }
     const cutaway = Math.max(s.cellsGlow, s.driveFlow) * s.explode;
     platform.update({ explode: s.explode, packOpen: s.packOpen, cellsGlow: s.cellsGlow, driveFlow: s.driveFlow, chargeFlow: s.chargeFlow, soc: s.soc, cutaway, thermal: s.thermal ?? 0 }, t, raw, s.speed);

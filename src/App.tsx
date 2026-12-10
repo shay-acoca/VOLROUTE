@@ -144,7 +144,14 @@ export function App() {
 
       <main id="main">
         <Boundary resetKey={loc.pathname}>
-          <Suspense fallback={<p className="px-6 py-24 text-center text-titanium">{t('loading')}</p>}>
+          <Suspense
+            fallback={
+              <div className="px-6 py-24 text-center" role="status">
+                <p className="mono text-titanium">{t('loading')}</p>
+                <span className="mx-auto mt-3 block h-px w-40 overflow-hidden bg-titanium/20"><span className="block h-full origin-left animate-[load_1.2s_ease-in-out_infinite] bg-electric" /></span>
+              </div>
+            }
+          >
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/anatomy" element={<Anatomy />} />
