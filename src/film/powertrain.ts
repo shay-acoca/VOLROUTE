@@ -289,14 +289,15 @@ function chassis() {
   hole.lineTo(-0.025, 0.04);
   hole.closePath();
   rail.holes.push(hole);
-  const railGeo = new THREE.ExtrudeGeometry(rail, { depth: 4.1, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2 });
-  railGeo.translate(0, 0, -2.0);
+  // rails end inside the bumpers (the body runs from z = -1.94 to 2.42)
+  const railGeo = new THREE.ExtrudeGeometry(rail, { depth: 3.85, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2 });
+  railGeo.translate(0, 0, -1.78);
   for (const s of [-1, 1]) g.add(mesh(railGeo, M.brushed, V(s * 0.71, 0.17, 0)));
   g.add(mesh(new RoundedBoxGeometry(1.52, 0.09, 0.08, 2, 0.02), M.brushed, V(0, 0.3, 2.17)));
-  g.add(mesh(new RoundedBoxGeometry(1.4, 0.09, 0.08, 2, 0.02), M.brushed, V(0, 0.3, -1.98)));
+  g.add(mesh(new RoundedBoxGeometry(1.4, 0.09, 0.08, 2, 0.02), M.brushed, V(0, 0.3, -1.76)));
   for (const s of [-1, 1]) {
     g.add(mesh(new RoundedBoxGeometry(0.09, 0.09, 0.16, 2, 0.015), M.cast, V(s * 0.6, 0.3, 2.06)));
-    g.add(mesh(new RoundedBoxGeometry(0.09, 0.09, 0.16, 2, 0.015), M.cast, V(s * 0.55, 0.3, -1.88)));
+    g.add(mesh(new RoundedBoxGeometry(0.09, 0.09, 0.16, 2, 0.015), M.cast, V(s * 0.55, 0.3, -1.66)));
   }
   for (const z of [1.49, -1.31]) {
     for (const dz of [0.2, -0.2]) g.add(rod(V(-0.71, 0.2, z + dz), V(0.71, 0.2, z + dz), 0.022, M.cast));
