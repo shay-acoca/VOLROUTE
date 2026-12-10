@@ -87,10 +87,10 @@ const EXPLODE: [RegExp, [number, number, number]][] = [
   [/^Interior(Floor|Floormats|Mid)$/, [0, 0.55, 0]],
   [/^InteriorRear/, [0, 0.6, -0.2]],
   [/^BodyUnderside$/, [0, 0.45, 0]],
-  [/^WheelFrontL(Caliper)?$/, [0.95, 0, 0.15]],
-  [/^WheelRearL(Caliper)?$/, [0.95, 0, -0.15]],
-  [/^WheelFrontR(Caliper)?$/, [-0.95, 0, 0.15]],
-  [/^WheelRearR(Caliper)?$/, [-0.95, 0, -0.15]],
+  [/^WheelFrontL$/, [0.95, 0, 0.15]],
+  [/^WheelRearL$/, [0.95, 0, -0.15]],
+  [/^WheelFrontR$/, [-0.95, 0, 0.15]],
+  [/^WheelRearR$/, [-0.95, 0, -0.15]],
   [/^Axles$/, [0, 0, 0]],
 ];
 
@@ -103,7 +103,8 @@ export interface CarRig {
   setScan(z: number): void;
   setExplode(t: number, lift?: number): void;
   setHeadlights(v: number, time: number, beams?: number): void;
-  spin(angle: number): void;
+  /** Turns the wheels for this distance travelled (metres), without slipping. */
+  roll(distance: number): void;
   setPort(open: number): void;
   /** world position of the charge port inlet (where the plug goes) and its outward normal */
   port: { position: THREE.Vector3; normal: THREE.Vector3 };
@@ -223,25 +224,38 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     if (Math.abs(yaw) > 0.01) w.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), yaw);
   }
   root.updateMatrixWorld(true);
+  // Each corner is a chain of groups, so no two animations write the same transform:
+  //   corner (moved by the exploded view) → suspension (vertical travel) → steer (yaw about the
+  //   kingpin) → spin (roll about the axle) → the wheel. The caliper hangs on the steer group:
+  //   it follows the wheel but does not turn with it. All start neutral: straight, no travel.
   const spinners: THREE.Object3D[] = [];
+  let tyreRadius = 0;
   for (const n of ['WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR']) {
     const w = root.getObjectByName(n);
     if (!w) continue;
-    const pivot = new THREE.Group();
-    pivot.name = `${n}Pivot`;
-    w.getWorldPosition(pivot.position);
-    root.add(pivot);
-    pivot.attach(w);
-    pivot.userData.explode = w.userData.explode;
-    spinners.push(pivot);
-    const pad = root.getObjectByName(`${n}BrakePad`);
-    if (pad) {
-      const caliper = new THREE.Group();
-      caliper.name = `${n}Caliper`;
-      root.add(caliper);
-      caliper.attach(pad);
-    }
+    tyreRadius = Math.max(tyreRadius, new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3()).y / 2);
+    const corner = new THREE.Group();
+    corner.name = `${n}Pivot`;
+    w.getWorldPosition(corner.position);
+    const suspension = new THREE.Group();
+    suspension.name = `${n}Suspension`;
+    const steer = new THREE.Group();
+    steer.name = `${n}Steer`;
+    const spin = new THREE.Group();
+    spin.name = `${n}Spin`;
+    corner.add(suspension);
+    suspension.add(steer);
+    steer.add(spin);
+    root.add(corner);
+    root.updateMatrixWorld(true);
+    spin.attach(w);
+    const pad = w.getObjectByName(`${n}BrakePad`);
+    if (pad) steer.attach(pad);
+    corner.userData.explode = w.userData.explode;
+    spinners.push(spin);
   }
+  // rolling without slipping: angle = distance / radius (0.384 m for this tyre)
+  const rollRadius = tyreRadius > 0.2 ? tyreRadius : 0.38;
 
   // Explode targets: offsets stored in each part's parent space.
   const parts: { o: THREE.Object3D; base: THREE.Vector3; off: THREE.Vector3 }[] = [];
@@ -320,7 +334,8 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
       beamMat.uniforms.uAmount!.value = v * (1 - explodeNow) * 0.5 * beamsVisible;
       for (const b of beams) b.visible = v > 0.01 && explodeNow < 0.05 && beamsVisible > 0.01;
     },
-    spin(angle) {
+    roll(distance) {
+      const angle = distance / rollRadius;
       for (const s of spinners) s.rotation.x = angle;
     },
     setPort(open) {

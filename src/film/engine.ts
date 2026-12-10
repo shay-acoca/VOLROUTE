@@ -9,6 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { filmState, SCAN_FRONT, type FilmState } from './timeline';
 import { loadCar, type CarRig } from './car';
 import { buildPowertrain, type PartId, type Powertrain } from './powertrain';
@@ -185,6 +186,8 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     composer.addPass(new OutputPass());
     final = new ShaderPass(FinalShader);
     composer.addPass(final);
+    // the medium tier renders without MSAA: smooth the edges after tone mapping instead
+    if (!T.msaa) composer.addPass(new SMAAPass());
   };
 
   let distScale = 1;
@@ -217,7 +220,8 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
   let mstate: FilmState | null = null;
   let orbit = { yaw: 0, pitch: 0 };
   let frameCb: Parameters<Film['onFrame']>[0] | undefined;
-  let wheel = 0;
+  let rolled = 0; // metres the car has travelled, for the wheels
+  let lastCarZ = 0;
   let offset = 0;
   let frame = 0;
   let lastEnvKey = '';
@@ -322,7 +326,11 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     // car and platform
     const ms = s.speed / 3.6;
     offset += ms * raw;
-    wheel += (ms / 0.36) * raw;
+    // the wheels roll with the ground under them: on the road the road moves under a car that stays
+    // put; at the charging hub the floor is still and the car itself moves along z (both ways
+    // when the visitor scrolls back)
+    rolled += s.hub > 0.5 ? s.carZ - lastCarZ : ms * raw;
+    lastCarZ = s.carZ;
     rig.position.z = s.carZ;
     if (car) {
       // clipping planes live in world space: follow the car when it moves; no scan = no clipping
@@ -330,7 +338,7 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
       car.setExplode(s.explode, s.lift);
       car.setHeadlights(s.headlights, t, THREE.MathUtils.clamp((camera.position.z - s.carZ - 1.6) / 2.5, 0, 1));
       car.setPort(s.portOpen);
-      car.spin(wheel);
+      car.roll(rolled);
     }
     const cutaway = Math.max(s.cellsGlow, s.driveFlow) * s.explode;
     platform.update({ explode: s.explode, packOpen: s.packOpen, cellsGlow: s.cellsGlow, driveFlow: s.driveFlow, chargeFlow: s.chargeFlow, soc: s.soc, cutaway, thermal: s.thermal ?? 0 }, t, raw, s.speed);
