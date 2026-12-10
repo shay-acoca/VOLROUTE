@@ -140,16 +140,22 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
   const paint = new THREE.MeshPhysicalMaterial({ color: LOOK.paint, metalness: 0.82, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.35 });
   const carbonMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: carbon.map, normalMap: carbon.normal, normalScale: new THREE.Vector2(0.35, 0.35), metalness: 0.35, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.05 });
   const glass = opts.transmission
-    ? new THREE.MeshPhysicalMaterial({ color: '#c9d4de', metalness: 0, roughness: 0.04, transmission: 0.92, thickness: 0.004, ior: 1.5, envMapIntensity: 1.4, side: THREE.DoubleSide, attenuationColor: new THREE.Color('#2a3440'), attenuationDistance: 0.4 })
-    : new THREE.MeshPhysicalMaterial({ color: '#0d1116', metalness: 0, roughness: 0.03, transparent: true, opacity: 0.45, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false });
+    ? // tinted automotive glass: a grey-green tint, sharp reflections, the cabin still readable
+      new THREE.MeshPhysicalMaterial({ color: '#b4bec6', metalness: 0, roughness: 0.015, transmission: 0.9, thickness: 0.005, ior: 1.52, envMapIntensity: 1.8, side: THREE.DoubleSide, attenuationColor: new THREE.Color('#1c2a2a'), attenuationDistance: 0.22 })
+    : new THREE.MeshPhysicalMaterial({ color: '#0a0e12', metalness: 0, roughness: 0.02, transparent: true, opacity: 0.58, envMapIntensity: 1.9, side: THREE.DoubleSide, depthWrite: false });
   const leather = new THREE.MeshPhysicalMaterial({ color: LOOK.leather, roughness: 0.62, sheen: 0.4, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff') });
   const black = new THREE.MeshPhysicalMaterial({ color: '#0b0c0e', roughness: 0.5, sheen: 0.2, sheenRoughness: 0.8 });
   const alcantara = new THREE.MeshStandardMaterial({ color: '#1a1c20', roughness: 0.95 });
   const alu = new THREE.MeshStandardMaterial({ color: '#c4c9cf', metalness: 1, roughness: 0.32 });
   const rim = new THREE.MeshPhysicalMaterial({ color: '#8d939a', metalness: 1, roughness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.1 });
   const caliper = new THREE.MeshPhysicalMaterial({ color: LOOK.caliper, metalness: 0.25, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
-  const head = new THREE.MeshStandardMaterial({ color: '#0a0b0d', emissive: '#e6efff', emissiveIntensity: 0, roughness: 0.2 });
-  const tail = new THREE.MeshStandardMaterial({ color: '#160304', emissive: '#ff1a2a', emissiveIntensity: 0, roughness: 0.25 });
+  // Lamps: a glossy lens over a chrome reflector, so they read as lamp units even when off, and
+  // light up as a crisp LED signature rather than a flat white patch.
+  const head = new THREE.MeshPhysicalMaterial({ color: '#9aa3ad', metalness: 0.9, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.02, emissive: '#e4ecff', emissiveIntensity: 0 });
+  // tail lamps: deep red lens; kept below the level where tone mapping would wash the red to white
+  const tail = new THREE.MeshPhysicalMaterial({ color: '#3a0408', metalness: 0.2, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.03, emissive: '#ff0612', emissiveIntensity: 0 });
+  // rear turn signals: amber lens, off (they were glowing all the time)
+  const signal = new THREE.MeshPhysicalMaterial({ color: '#3d2304', metalness: 0.2, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 });
 
   const shellSolids: THREE.Mesh[] = [];
   const ghosts: THREE.Mesh[] = [];
@@ -176,6 +182,7 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     else if (m === 'Rim2') mat = rim;
     else if (m === 'Brake') mat = caliper;
     else if (m === 'Headlight') mat = head;
+    else if (m === 'Signallight') mat = signal;
     else if (m === 'Brakelight') mat = tail;
     else if (m === 'Disc') {
       src.color.set('#5b6066');
@@ -329,8 +336,8 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     },
     setHeadlights(v, time, beamsVisible = 1) {
       const flicker = v > 0 && v < 1 ? 0.75 + 0.25 * Math.sin(time * 40) * Math.sin(time * 13) : 1;
-      head.emissiveIntensity = 3.2 * v * flicker;
-      tail.emissiveIntensity = 3.5 * Math.min(1, v * 1.5);
+      head.emissiveIntensity = 2.6 * v * flicker;
+      tail.emissiveIntensity = 1.5 * Math.min(1, v * 1.5);
       beamMat.uniforms.uAmount!.value = v * (1 - explodeNow) * 0.5 * beamsVisible;
       for (const b of beams) b.visible = v > 0.01 && explodeNow < 0.05 && beamsVisible > 0.01;
     },
