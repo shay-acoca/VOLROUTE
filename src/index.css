@@ -6,6 +6,12 @@
 @import '@fontsource-variable/outfit';
 @import '@fontsource-variable/martian-mono/standard.css';
 
+/* touch screens and phones (below the desktop layout): controls grow to a 44 px target */
+@custom-variant tap {
+  @media (pointer: coarse) { @slot; }
+  @media (max-width: 1023.98px) { @slot; }
+}
+
 @theme {
   --color-obsidian: #07080a;
   --color-carbon: #131619;
@@ -22,8 +28,23 @@
   --font-mono: 'Martian Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
-html { background: var(--color-obsidian); color: var(--color-ice); }
-body { min-height: 100svh; -webkit-font-smoothing: antialiased; }
+/* focus and in-page jumps land clear of the sticky header (and, on phones, of the bottom bar) */
+html { background: var(--color-obsidian); color: var(--color-ice); scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (max-width: 1023.98px) { html { scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); } }
+/* phones held sideways: the notch and the rounded corners stay clear of the content */
+body { min-height: 100svh; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+/* touch screens and phones: native controls get a 44 px hit area; the desktop look is unchanged */
+@media (pointer: coarse), (max-width: 1023.98px) {
+  input[type='range'] { min-height: 44px; }
+  input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; }
+}
+/* phones: the assistant's field stays above the bottom bar, or just above the keyboard while typing */
+@media (max-width: 1023.98px) {
+  .chat-compose { position: sticky; bottom: calc(4.75rem + env(safe-area-inset-bottom)); z-index: 1; margin-inline: -0.5rem; padding: 0.5rem; background: color-mix(in oklab, var(--color-carbon) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  html.typing .chat-compose { bottom: 0.5rem; }
+}
+/* the page behind an open menu sheet stays still */
+html.menu-open, html.menu-open body { overflow: hidden; overscroll-behavior: none; }
 :focus-visible { outline: 2px solid var(--color-electric); outline-offset: 2px; }
 
 .panel { background: linear-gradient(180deg, color-mix(in oklab, var(--color-carbon) 96%, white 2%), color-mix(in oklab, var(--color-carbon) 90%, transparent)); border: 1px solid rgb(236 235 230 / 0.1); border-radius: 4px; }
@@ -37,6 +58,8 @@ body { min-height: 100svh; -webkit-font-smoothing: antialiased; }
 .wordmark { font-family: var(--font-display); font-stretch: 150%; font-weight: 600; font-size: 13px; letter-spacing: 0.14em; }
 @media (min-width: 640px) { .wordmark { font-size: 17px; letter-spacing: 0.18em; } }
 .footer-mark { font-family: var(--font-display); font-stretch: 150%; font-weight: 800; font-size: clamp(2.2rem, 9.4vw, 8.6rem); white-space: nowrap; line-height: 0.78; letter-spacing: 0.02em; color: rgb(236 235 230 / 0.06); padding-bottom: 0.18em; }
+/* phones: the wordmark fits between the margins instead of running off both edges */
+@media (max-width: 639px) { .footer-mark { font-size: 8.2vw; } }
 .display { font-family: var(--font-display); font-stretch: 112%; font-weight: 300; letter-spacing: -0.012em; line-height: 0.98; text-wrap: balance; }
 [dir='rtl'] .display { letter-spacing: 0; font-weight: 400; }
 .mono { font-family: var(--font-mono); font-stretch: 80%; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
@@ -52,6 +75,8 @@ body { min-height: 100svh; -webkit-font-smoothing: antialiased; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 .maplibregl-popup-content { background: var(--color-carbon); color: var(--color-ice); border-radius: 12px; }
+/* the map's zoom and compass buttons, big enough for a thumb on touch screens */
+@media (pointer: coarse), (max-width: 1023.98px) { .maplibregl-map .maplibregl-ctrl-group button { width: 44px; height: 44px; } }
 @keyframes load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* ------------------------------------------------------------------ film */
@@ -87,6 +112,10 @@ body { min-height: 100svh; -webkit-font-smoothing: antialiased; }
 .film-chip:focus-visible { outline: 2px solid var(--color-electric); outline-offset: 2px; }
 .film-volume { width: 76px; height: 38px; accent-color: var(--color-ice); background: transparent; cursor: pointer; }
 .film-volume:focus-visible { outline: 2px solid var(--color-electric); outline-offset: 2px; }
+@media (pointer: coarse), (max-width: 1023.98px) {
+  .film-chip { min-height: 44px; }
+  .film-volume { height: 44px; }
+}
 /* the sound bars: still when off, breathing when on */
 .film-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
 .film-bars i { display: block; width: 2px; height: 3px; background: currentColor; }
@@ -135,6 +164,17 @@ body { min-height: 100svh; -webkit-font-smoothing: antialiased; }
 @media (max-width: 639px) {
   .film-label__text { font-size: 11px; }
   .film-lede { font-size: 14px; }
+}
+/* phones held sideways (short screens): type sized by the height, scene text tucked closer to the edges */
+@media (max-height: 500px) and (orientation: landscape) {
+  .film-title { font-size: min(clamp(2.5rem, 6.2vw, 6.4rem), 10svh); max-width: 14ch; }
+  .film-statement { font-size: min(clamp(1.5rem, 2.6vw, 2.4rem), 6.5svh); }
+  .film-lede { margin-top: 0.7rem; font-size: 14px; line-height: 1.5; }
+  .film-num { font-size: min(clamp(3.6rem, 9vw, 8.5rem), 15svh); }
+  .film-logo { font-size: min(clamp(1.6rem, 4.6vw, 3.4rem), 9svh); }
+  .film-block.pt-32 { padding-top: 6.5rem; }
+  .film-route-extra { display: none !important; }
+  .film-block.pb-12, .film-block.pb-\[max\(3rem\,env\(safe-area-inset-bottom\)\)\] { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .film-scrollcue, .film-pin--station span, .film-chip--on .film-bars i { animation: none; }

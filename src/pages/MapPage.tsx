@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -40,6 +40,16 @@ export default function MapPage() {
   const [selected, setSelected] = useState<string | undefined>(params.get('station') ?? undefined);
   const [compare, setCompare] = useState<string[]>([]);
   const [view, setView] = useState<'list' | 'map'>('list');
+  const searchField = useRef<HTMLInputElement>(null);
+  const viewBar = useRef<HTMLDivElement>(null);
+  // the menu's "Search" entry opens the map with the search field ready
+  useEffect(() => {
+    if (params.get('focus') === 'search') searchField.current?.focus();
+  }, [params]);
+  // phones: switching to the map brings it up under the header, so it fills the screen
+  useEffect(() => {
+    if (view === 'map' && matchMedia('(max-width: 1023.98px)').matches) viewBar.current?.scrollIntoView({ block: 'start' });
+  }, [view, selected]);
   const [road, setRoad] = useState<Map<string, { km: number; minutes: number }>>();
   useEffect(() => setRoad(undefined), [here]);
 
@@ -125,14 +135,18 @@ export default function MapPage() {
   return (
     <div className="mx-auto max-w-[1440px] px-3 pb-6 pt-4 sm:px-6">
       <h1 className="sr-only">{t('map')}</h1>
-      <div className="panel grid gap-3 p-3 md:grid-cols-[1fr_auto_auto] md:items-end">
-        <form onSubmit={(e) => { e.preventDefault(); submitSearch(); }} className="flex gap-2">
-          <input className="field" list="cities" value={query} onChange={(e) => { setQuery(e.target.value); setGeoMsg(''); }} placeholder={t('search')} aria-label={t('search')} data-testid="map-search" />
+      {/* phones: one column; tablets: search on its own row; wide screens: one row with bounded columns */}
+      <div className="panel grid gap-3 p-3 sm:grid-cols-2 sm:items-end xl:grid-cols-[minmax(0,1fr)_minmax(0,18rem)_minmax(0,16rem)]">
+        <form onSubmit={(e) => { e.preventDefault(); submitSearch(); }} className="flex gap-2 sm:col-span-2 xl:col-span-1" role="search">
+          <input ref={searchField} className="field min-w-0" type="search" enterKeyHint="search" autoComplete="off" list="cities" value={query} onChange={(e) => { setQuery(e.target.value); setGeoMsg(''); }} placeholder={t('search')} aria-label={t('search')} data-testid="map-search" />
           <datalist id="cities">{CITIES.map((c) => <option key={c.id} value={c.en}>{c.he}</option>)}</datalist>
-          <button className="btn btn-ghost shrink-0" type="button" onClick={locate}>{t('locate')}</button>
+          <button className="btn btn-ghost shrink-0 max-sm:!px-3" type="button" onClick={locate} aria-label={t('locate')}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden className="sm:hidden"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" /><path d="M12 2v3m0 14v3M2 12h3m14 0h3" /></svg>
+            <span className="max-sm:sr-only">{t('locate')}</span>
+          </button>
         </form>
-        <div className="min-w-56"><VehicleSelect compact /></div>
-        <label className="min-w-48">
+        <div className="min-w-0"><VehicleSelect compact /></div>
+        <label className="min-w-0">
           <span className="label">{t('battery_level')}: {soc}%{vehicle ? ` · ~${rangeKm(vehicle, soc)} km WLTP` : ''}</span>
           <input type="range" min={1} max={100} value={soc} onChange={(e) => { setSocLocal(Number(e.target.value)); setSoc(carUid, Number(e.target.value)); }} className="w-full accent-electric" aria-label={t('battery_level')} />
         </label>
@@ -142,33 +156,33 @@ export default function MapPage() {
         {geoMsg && <span className="text-amber" role="status">{geoMsg}</span>}
         <div className="ms-auto flex flex-wrap gap-1" role="tablist" aria-label="Recommendation mode">
           {(['best', 'nearest', 'fastest', 'cheapest'] as FinderMode[]).map((m) => (
-            <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-full px-3 py-1.5 ${mode === m ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>{t(m)}</button>
+            <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-full px-3 py-1.5 tap:min-h-11 ${mode === m ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>{t(m)}</button>
           ))}
         </div>
       </div>
       <details className="mt-2 text-sm">
-        <summary className="cursor-pointer text-titanium">{t('filters')}</summary>
+        <summary className="cursor-pointer text-titanium tap:py-3">{t('filters')}</summary>
         <div className="mt-2 flex flex-wrap gap-3">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={dcOnly} onChange={(e) => setDcOnly(e.target.checked)} /> DC fast only</label>
+          <label className="flex items-center gap-2 tap:min-h-11"><input type="checkbox" checked={dcOnly} onChange={(e) => setDcOnly(e.target.checked)} /> DC fast only</label>
           <label className="flex items-center gap-2">Min power
-            <select className="field !min-h-9 !w-auto" value={minKw} onChange={(e) => setMinKw(Number(e.target.value))}>{[0, 22, 50, 100, 150].map((k) => <option key={k} value={k}>{k ? `${k} kW` : 'Any'}</option>)}</select>
+            <select className="field !min-h-9 !w-auto tap:!min-h-11" value={minKw} onChange={(e) => setMinKw(Number(e.target.value))}>{[0, 22, 50, 100, 150].map((k) => <option key={k} value={k}>{k ? `${k} kW` : 'Any'}</option>)}</select>
           </label>
           <label className="flex items-center gap-2">Connector
-            <select className="field !min-h-9 !w-auto" value={connector} onChange={(e) => setConnector(e.target.value)} data-testid="connector-filter"><option value="">Any</option><option value="ccs2">CCS2</option><option value="type2">Type 2</option><option value="chademo">CHAdeMO</option><option value="tesla">Tesla</option></select>
+            <select className="field !min-h-9 !w-auto tap:!min-h-11" value={connector} onChange={(e) => setConnector(e.target.value)} data-testid="connector-filter"><option value="">Any</option><option value="ccs2">CCS2</option><option value="type2">Type 2</option><option value="chademo">CHAdeMO</option><option value="tesla">Tesla</option></select>
           </label>
           <label className="flex items-center gap-2">Operator
-            <select className="field !min-h-9 !w-auto max-w-56" value={operator} onChange={(e) => setOperator(e.target.value)}><option value="">All</option>{operators.map((o) => <option key={o}>{o}</option>)}</select>
+            <select className="field !min-h-9 !w-auto max-w-56 tap:!min-h-11" value={operator} onChange={(e) => setOperator(e.target.value)}><option value="">All</option>{operators.map((o) => <option key={o}>{o}</option>)}</select>
           </label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} /> Favorites only</label>
+          <label className="flex items-center gap-2 tap:min-h-11"><input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} /> Favorites only</label>
         </div>
       </details>
 
-      <div className="mt-3 flex gap-2 lg:hidden">
+      <div ref={viewBar} className="mt-3 flex gap-2 lg:hidden" data-testid="map-view-toggle">
         <button className={`btn flex-1 ${view === 'list' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setView('list')}>{t('list')}</button>
         <button className={`btn flex-1 ${view === 'map' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setView('map')}>{t('map')}</button>
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[420px_1fr]">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[420px_minmax(0,1fr)]">
         <section aria-label="Recommended stations" className={`${view === 'map' ? 'hidden lg:block' : ''} space-y-2 lg:max-h-[72vh] lg:overflow-y-auto lg:pe-1`}>
           {stations.status === 'loading' && <p className="panel p-4 text-titanium">{t('loading')}</p>}
           {stations.status === 'error' && (
@@ -204,7 +218,26 @@ export default function MapPage() {
           )}
         </section>
         <div className={`${view === 'list' ? 'hidden lg:block' : ''} space-y-3`}>
-          <StationMap stations={filtered} vehicle={vehicle} here={here} selected={selected} onSelect={setSelected} />
+          <StationMap
+            stations={filtered}
+            vehicle={vehicle}
+            here={here}
+            selected={selected}
+            onSelect={setSelected}
+            sheet={selectedStation && (
+              // phones: the picked station in a sheet over the map; the full card follows below
+              <div className="film-panel flex items-center gap-2 p-2 ps-3" data-testid="map-sheet">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{selectedStation.name}</p>
+                  <p className="truncate text-xs text-titanium">~{Math.round(haversineKm(here, selectedStation) * ROAD_FACTOR * 10) / 10} km · {maxPower(selectedStation)}</p>
+                </div>
+                <button type="button" className="btn btn-primary !min-h-11 !px-4 text-xs" onClick={() => document.querySelector('[data-testid="station-card"]')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{t('details')}</button>
+                <button type="button" aria-label={t('close')} className="grid min-h-11 min-w-11 place-items-center text-titanium hover:text-ice" onClick={() => setSelected(undefined)}>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+              </div>
+            )}
+          />
           {selectedStation && <StationCard s={selectedStation} vehicle={vehicle} soc={soc} here={here} prices={prices} favorite={favorites.includes(selectedStation.id)} onCompare={() => setCompare((c) => (c.includes(selectedStation.id) ? c : [...c, selectedStation.id].slice(-3)))} />}
           {compare.length > 1 && <CompareTable ids={compare} all={all} vehicle={vehicle} onClear={() => setCompare([])} />}
         </div>
@@ -218,7 +251,7 @@ const maxPower = (s: Station) => {
   return kw ? `up to ${kw} kW` : 'power not mapped';
 };
 
-function StationMap({ stations, vehicle, here, selected, onSelect }: { stations: Station[]; vehicle?: Vehicle; here: LatLon; selected?: string; onSelect: (id: string) => void }) {
+function StationMap({ stations, vehicle, here, selected, onSelect, sheet }: { stations: Station[]; vehicle?: Vehicle; here: LatLon; selected?: string; onSelect: (id: string) => void; sheet?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const [failed, setFailed] = useState('');
@@ -307,14 +340,17 @@ function StationMap({ stations, vehicle, here, selected, onSelect }: { stations:
   };
 
   return (
-    <div className="panel relative h-[55vh] overflow-hidden lg:h-[52vh]">
+    // phones: tall enough to use with a thumb, short enough to leave room to scroll the page past it
+    <div className="panel relative h-[max(20rem,calc(100svh-14rem))] max-h-[44rem] overflow-hidden lg:h-[52vh] lg:max-h-none">
       <div ref={box} className="h-full w-full" data-testid="map" />
       {failed && <p className="absolute inset-x-3 top-3 rounded-xl bg-obsidian/90 p-3 text-sm text-amber" role="status">{failed}</p>}
       {!failed && (
-        <button type="button" onClick={toggleTilt} aria-pressed={tilt} data-testid="map-3d" className="absolute bottom-3 start-3 rounded-full border border-titanium/20 bg-obsidian/85 px-3 py-1.5 text-xs font-medium backdrop-blur hover:border-electric">
+        <button type="button" onClick={toggleTilt} aria-pressed={tilt} data-testid="map-3d" className="absolute start-3 top-3 lg:bottom-3 lg:top-auto rounded-full border border-titanium/20 bg-obsidian/85 px-3 py-1.5 text-xs font-medium tap:min-h-11 backdrop-blur hover:border-electric">
           {tilt ? '3D · switch to 2D' : '2D · switch to 3D'}
         </button>
       )}
+      {/* above the map credit (bottom right), which stays visible */}
+      {sheet && <div className="absolute inset-x-2 bottom-10 lg:hidden">{sheet}</div>}
     </div>
   );
 }

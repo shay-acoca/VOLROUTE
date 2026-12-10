@@ -42,13 +42,13 @@ export function DemoTour() {
   const s = STEPS[step];
   const close = () => { try { sessionStorage.removeItem(KEY); } catch { /* ignore */ } setStep(-1); };
   return (
-    <aside className="panel fixed inset-x-3 bottom-20 z-50 mx-auto max-w-lg p-4 shadow-2xl lg:bottom-6" aria-label={t('demoTour')} data-testid="demo-tour">
-      <div className="flex items-center justify-between text-xs text-titanium"><span>{t('demoTour')} · {step + 1}/{STEPS.length}</span><button onClick={close} aria-label={t('close')}>✕</button></div>
+    <aside className="panel fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-lg p-4 shadow-2xl lg:bottom-6" aria-label={t('demoTour')} data-testid="demo-tour">
+      <div className="flex items-center justify-between text-xs text-titanium"><span>{t('demoTour')} · {step + 1}/{STEPS.length}</span><button onClick={close} aria-label={t('close')} className="-me-2 grid min-h-8 min-w-8 place-items-center tap:min-h-11 tap:min-w-11">✕</button></div>
       <p className="mt-1 font-semibold">{s.title}</p>
       <p className="mt-1 text-sm text-titanium">{s.text}</p>
       <div className="mt-3 flex justify-between gap-2">
-        <button className="btn btn-ghost !min-h-9 text-xs" disabled={step === 0} onClick={() => setStep(step - 1)}>{t('prev')}</button>
-        {step < STEPS.length - 1 ? <button className="btn btn-primary !min-h-9 text-xs" onClick={() => setStep(step + 1)}>{t('next')}</button> : <button className="btn btn-primary !min-h-9 text-xs" onClick={close}>{t('close')}</button>}
+        <button className="btn btn-ghost !min-h-9 text-xs tap:!min-h-11" disabled={step === 0} onClick={() => setStep(step - 1)}>{t('prev')}</button>
+        {step < STEPS.length - 1 ? <button className="btn btn-primary !min-h-9 text-xs tap:!min-h-11" onClick={() => setStep(step + 1)}>{t('next')}</button> : <button className="btn btn-primary !min-h-9 text-xs tap:!min-h-11" onClick={close}>{t('close')}</button>}
       </div>
     </aside>
   );

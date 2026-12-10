@@ -49,6 +49,8 @@ class FilmSound {
   private lastDrive?: { v: number; t: number };
   on = false;
   volume = DEFAULT_VOLUME;
+  /** the visitor turned sound off during this visit: their last choice is not brought back */
+  private declined = false;
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -60,19 +62,22 @@ class FilmSound {
       if (document.hidden) void ctx.suspend();
       else if (this.on) void ctx.resume();
     });
-    if (pref.on) {
-      // the visitor chose sound last time: bring it back on their first click or key press,
-      // unless that press is on the sound controls themselves (they decide there)
-      const resume = (e: Event) => {
-        if ((e.target as Element | null)?.closest?.('[data-sound-control]')) return;
-        window.removeEventListener('pointerdown', resume, true);
-        window.removeEventListener('keydown', resume, true);
-        if (!this.on) this.set(true);
-      };
-      window.addEventListener('pointerdown', resume, true);
-      window.addEventListener('keydown', resume, true);
-    }
+    // Browsers start audio only inside a real tap or key press. On a touch screen that is the end of a
+    // tap (pointerup, touchend, click), not the touch that begins it, and a scroll is not a tap. So:
+    // - a visitor who chose sound last time hears it again from their first tap or key press,
+    //   unless that press is on the sound controls themselves (they decide there);
+    // - sound that is on but held by the system (iOS after a call or the app switcher: "interrupted",
+    //   or a resume refused outside a tap) comes back on the next tap.
+    const unlock = (e: Event) => {
+      const ctx = this.ctx;
+      if (!this.on) {
+        if (!pref.on || this.declined || (e.target as Element | null)?.closest?.('[data-sound-control]')) return;
+        this.set(true);
+      } else if (ctx && ctx.state !== 'running') void ctx.resume();
+    };
+    for (const type of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, unlock, { capture: true, passive: true });
   }
+
 
   subscribe(cb: Listener) {
     this.listeners.add(cb);
@@ -88,6 +93,7 @@ class FilmSound {
   set(on: boolean) {
     const was = this.on;
     this.on = on;
+    if (!on) this.declined = true;
     this.save();
     if (on) this.start();
     const ctx = this.ctx;
