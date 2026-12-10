@@ -91,11 +91,17 @@ for (const m of root.listMaterials()) {
 }
 logoTex?.dispose();
 
-// 2. Variants are not used: drop the extension and the extra materials.
+// 2. The rims and tyres are rebuilt in code (src/film/wheel.ts): their source meshes are dropped
+//    here, with the textures only they used. The brake discs and calipers stay.
+for (const mesh of root.listMeshes()) {
+  for (const prim of mesh.listPrimitives()) if (/^(Rim1|Rim2|Tireside|Tiretread)$/.test(prim.getMaterial()?.getName() ?? '')) prim.dispose();
+}
+
+// 3. Variants are not used: drop the extension and the extra materials.
 doc.createExtension(KHRMaterialsVariants).dispose();
 for (const m of root.listMaterials()) if (/Pearl|Graphite/.test(m.getName())) m.dispose();
 
-// 3. Optimise.
+// 4. Optimise.
 function simplifyExceptPaint(options) {
   return (document) => {
     for (const mesh of document.getRoot().listMeshes()) {

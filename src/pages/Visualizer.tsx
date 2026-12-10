@@ -97,7 +97,7 @@ export default function Visualizer() {
           </label>
           <label className="block"><span className="label">Size: {Math.round(p.scale * 100)}%</span><input type="range" min={0.3} max={3} step={0.05} value={p.scale} onChange={(e) => setP({ ...p, scale: Number(e.target.value) })} className="w-full accent-electric" /></label>
           <label className="block"><span className="label">Rotation: {p.rotate}°</span><input type="range" min={-45} max={45} value={p.rotate} onChange={(e) => setP({ ...p, rotate: Number(e.target.value) })} className="w-full accent-electric" /></label>
-          <div><span className="label">Colour</span><div className="mt-1 flex gap-2">{COLORS.map((c) => <button key={c} aria-label={`Colour ${c}`} aria-pressed={p.color === c} onClick={() => setP({ ...p, color: c })} className={`h-8 w-8 rounded-full border-2 ${p.color === c ? 'border-electric' : 'border-titanium/20'}`} style={{ background: c }} />)}</div></div>
+          <div><span className="label">Colour</span><div className="mt-1 flex gap-2">{COLORS.map((c) => <button key={c} aria-label={`Colour ${c}`} aria-pressed={p.color === c} onClick={() => setP({ ...p, color: c })} className={`h-8 w-8 rounded-full border-2 tap:h-11 tap:w-11 ${p.color === c ? 'border-electric' : 'border-titanium/20'}`} style={{ background: c }} />)}</div></div>
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-primary" onClick={save} disabled={!photo}>Save image</button>
             {photo && <button className="btn btn-ghost" onClick={() => setPhoto(undefined)}>New photo</button>}

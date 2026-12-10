@@ -54,7 +54,7 @@ export default function Anatomy() {
               </div>
               <div className="mt-3 flex flex-wrap justify-center gap-2" role="group" aria-label="Systems">
                 {CHAPTERS.map((c, i) => (
-                  <button key={c.id} type="button" onClick={() => goTo(i)} aria-pressed={i === active} data-testid={`part-${c.id}`} className={`rounded-full border px-3 py-1 text-xs transition ${i === active ? 'border-electric bg-electric/15 text-ice' : 'border-titanium/20 text-titanium hover:border-titanium/50'}`}>
+                  <button key={c.id} type="button" onClick={() => goTo(i)} aria-pressed={i === active} data-testid={`part-${c.id}`} className={`rounded-full border px-3 py-1 text-xs transition tap:min-h-11 ${i === active ? 'border-electric bg-electric/15 text-ice' : 'border-titanium/20 text-titanium hover:border-titanium/50'}`}>
                     {c.title}
                   </button>
                 ))}

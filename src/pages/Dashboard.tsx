@@ -53,7 +53,7 @@ export default function Dashboard() {
               <section className="panel flex flex-col gap-3 p-6" aria-label="Next compatible charger" data-testid="next-charger">
                 <div className="flex items-center justify-between gap-2">
                   <p className="label">Next compatible charger</p>
-                  <select className="field !min-h-9 !w-auto" value={city} onChange={(e) => setCity(e.target.value)} aria-label="From">{CITIES.map((c) => <option key={c.id} value={c.id}>{c.en}</option>)}</select>
+                  <select className="field !min-h-9 !w-auto tap:!min-h-11" value={city} onChange={(e) => setCity(e.target.value)} aria-label="From">{CITIES.map((c) => <option key={c.id} value={c.id}>{c.en}</option>)}</select>
                 </div>
                 {near ? (
                   <>
@@ -66,7 +66,7 @@ export default function Dashboard() {
                       <div><dt className="label">{t('kCost')}</dt><dd className="mt-1">{near.chargeCost !== undefined ? `₪${Math.round(near.chargeCost)}` : '—'} <DataTag kind={near.station.pricePerKwh !== undefined ? 'mapped' : 'estimate'} /></dd></div>
                     </dl>
                     <p className="text-xs text-titanium">Arrival at about {near.arrivalSoc}%. Live availability is not published in open data.</p>
-                    <Link to={`/map?station=${near.station.id}`} className="mt-auto text-sm text-electric">Open on the map →</Link>
+                    <Link to={`/map?station=${near.station.id}`} className="mt-auto text-sm text-electric tap:py-3">Open on the map →</Link>
                   </>
                 ) : <p className="text-titanium">{stations.status === 'ready' ? 'No compatible station in reach from here.' : t('loading')}</p>}
               </section>
@@ -78,7 +78,7 @@ export default function Dashboard() {
               <Stat label="Main vehicle" value={`${vehicle.brand} ${vehicle.model}`} sub={`${vehicle.version} · AC Type 2 ${vehicle.acKw} kW · DC ${CONNECTOR_LABEL[vehicle.dcConnector] ?? vehicle.dcConnector} ${vehicle.dcKw} kW`} />
               <Stat label="Spent this month" value={`₪${Math.round(spend)}`} sub={`${mine.length} charges logged · ${Math.round(kwhTotal)} kWh in total`} />
               <Stat label="Last charge" value={mine[0] ? mine[0].date : '—'} sub={mine[0] ? `${mine[0].kwh} kWh · ₪${mine[0].cost}` : 'Log charges in My Garage'} />
-              <div className="panel p-4"><p className="label">Next maintenance</p><p className="mt-1">{next ? `${next.item.title} — ${next.detail}` : 'Nothing due from your dates'}</p><Link to="/care" className="mt-2 inline-block text-sm text-electric">Vehicle Care →</Link></div>
+              <div className="panel p-4"><p className="label">Next maintenance</p><p className="mt-1">{next ? `${next.item.title} — ${next.detail}` : 'Nothing due from your dates'}</p><Link to="/care" className="mt-2 inline-block text-sm tap:py-3 text-electric">Vehicle Care →</Link></div>
             </div>
             <section className="panel p-4" aria-label="Favourite stations">
               <p className="label">Favourite stations</p>
@@ -107,7 +107,7 @@ function RouteCard({ from }: { from: string }) {
     <section className="panel flex flex-col gap-3 p-6" aria-label="Recommended route" data-testid="route-card">
       <div className="flex items-center justify-between gap-2">
         <p className="label">Trip check</p>
-        <select className="field !min-h-9 !w-auto" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To">{CITIES.map((c) => <option key={c.id} value={c.id}>{c.en}</option>)}</select>
+        <select className="field !min-h-9 !w-auto tap:!min-h-11" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To">{CITIES.map((c) => <option key={c.id} value={c.id}>{c.en}</option>)}</select>
       </div>
       <p className="text-xl font-semibold">{a.en} → {b.en}</p>
       {trip ? (

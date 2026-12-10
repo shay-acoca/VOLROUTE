@@ -60,7 +60,7 @@ export function Home() {
             <div>
               <h2 className="display text-3xl sm:text-5xl">{t('heroTitle')}</h2>
               <p className="mt-3 text-titanium">The map opens straight away: no account, and your car and your data stay in this browser.</p>
-              <button onClick={startDemo} className="mt-4 text-sm text-titanium underline-offset-4 hover:text-ice hover:underline">{t('demoTour')} · 8 steps →</button>
+              <button onClick={startDemo} className="mt-4 text-sm text-titanium tap:min-h-11 underline-offset-4 hover:text-ice hover:underline">{t('demoTour')} · 8 steps →</button>
             </div>
             <div className="flex flex-wrap gap-3 lg:justify-end">
               <Link to="/map" className="btn btn-primary">{t('findMyCharger')}</Link>

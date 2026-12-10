@@ -46,7 +46,7 @@ export default function RoutePlanner() {
           <Range label={`Minimum on arrival: ${arrive}%`} value={arrive} min={5} max={50} onChange={setArrive} />
           <Range label={`Outside temperature: ${cond.tempC} °C`} value={cond.tempC} min={0} max={45} onChange={(v) => setCond({ ...cond, tempC: v })} />
           <Range label={`Average speed: ${cond.speedKmh} km/h`} value={cond.speedKmh} min={50} max={120} onChange={(v) => setCond({ ...cond, speedKmh: v })} />
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cond.ac} onChange={(e) => setCond({ ...cond, ac: e.target.checked })} /> Air conditioning on</label>
+          <label className="flex items-center gap-2 text-sm tap:min-h-11"><input type="checkbox" checked={cond.ac} onChange={(e) => setCond({ ...cond, ac: e.target.checked })} /> Air conditioning on</label>
           <button className="btn btn-primary w-full" disabled={!vehicle || stations.status !== 'ready' || busy || from === to} data-testid="plan-trip">{busy ? t('loading') : t('plan')}</button>
           {stations.status === 'error' && <p className="text-sm text-amber" role="alert">{stations.message} <button type="button" className="underline" onClick={retry}>{t('retry')}</button></p>}
         </form>

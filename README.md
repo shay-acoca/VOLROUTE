@@ -60,7 +60,7 @@ Charger maps list sockets, not answers. VOLTROUTE AI starts from your car and it
 The home page opens with a ten-scene film that the scroll drives, frame by frame, forwards and backwards: **The future is electric → Designed to perform → Beyond the surface → Engineered from within → The heart of electric power → Reassembly → Electric motion → Intelligent routing → Power up → Never stop moving**, ending on the dashboard and the rest of the app.
 
 - **Real-time 3D, not videos.** One three.js canvas renders the car, its electric platform and three sets (black lab, night road, charging hub). `src/film/timeline.ts` is the script: every value (camera spline, lights, x-ray plane, explode amount, speed, battery, map) is a pure function of the scroll progress, so scrolling back rewinds the film. It is unit-tested for continuity and NaN.
-- **The car** is a detailed glTF model (“Car Concept” by Eric Chadwick, CC BY 4.0, Khronos glTF Sample Assets) re-materialised as the VOLTROUTE GT concept: liquid-titanium clearcoat paint, carbon weave, leather, transmissive glass, blue calipers, an electric instrument cluster, logos removed (`scripts/build-car.mjs`, meshopt with simplified meshes + WebP, 2.1 MB). Doors, hood, wheels, seats and panels are real separate parts, which the exploded view moves apart.
+- **The car** is a detailed glTF model (“Car Concept” by Eric Chadwick, CC BY 4.0, Khronos glTF Sample Assets) re-materialised as the VOLTROUTE GT concept: liquid-titanium clearcoat paint, carbon weave, leather, transmissive glass, blue calipers, an electric instrument cluster, logos removed (`scripts/build-car.mjs`, meshopt with simplified meshes + WebP, 1.8 MB). The wheels are built in code (`src/film/wheel.ts`): a 21-inch five twin-spoke rim with a diamond-cut, dished face and a lathe-turned performance tyre, perfectly round and true on its axle, with a motion-blur disc at speed so the spokes never strobe. Doors, hood, wheels, seats and panels are real separate parts, which the exploded view moves apart.
 - **The electric platform** is modelled in code at real scale (`src/film/powertrain.ts`): about 1 090 cells in 4680 format (218s5p, instanced), busbars, cooling plate and cross-members, BMS board, two drive units with a stator, copper hairpins and a rotor that the cutaway opens, inverters, half shafts, double-wishbone suspension with coil-overs, aluminium rails, a radiator and coolant loop, and orange high-voltage cables with current flowing in them.
 - **Look:** studio light rig rendered into a reflection cube, planar floor reflections, analytic contact shadows, ACES tone mapping, bloom, light grain; the x-ray is a laser plane that clips the paint and reveals a Fresnel shell.
 - **The story is real where it can be:** the trip is the OSRM road route Tel Aviv → Rosh Pina (131 km to the stop), the stop is the Afcon EV station in Karmiel as mapped on OpenStreetMap (4 × CCS2, 180 kW), and the decision, arrival level and charge time come from the app's own functions (`src/film/story.ts`). The map scene is MapLibre with OpenFreeMap tiles. Everything about the car itself is **demo data** and is labelled so on screen.
@@ -106,10 +106,10 @@ npm run lint         # oxlint
 npm run typecheck
 npm test             # 44 unit tests: calculators, recommendations, trip check, film script and story
 npm run build
-npm run test:e2e     # 28 Playwright tests, desktop and mobile emulation, WebGL in software
+npm run test:e2e     # 46 Playwright tests, desktop and mobile emulation, WebGL in software
 ```
 
-CI runs all of them on every push. The end-to-end tests include a check that every page fits a phone screen without horizontal scrolling.
+CI runs all of them on every push. A responsive suite (e2e/responsive.spec.ts) opens every page from 320 px phones to 1920 px screens, in portrait and landscape, and fails on horizontal overflow (measured against the screen width), controls under a 44 px touch target, script errors and broken images; it also checks the phone menu (focus kept inside, Escape, scroll lock, right to left), the map sheet and the assistant with the keyboard up. These run in Chromium emulation, not on real devices.
 
 ## Project status
 

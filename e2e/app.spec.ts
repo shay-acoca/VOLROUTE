@@ -71,6 +71,52 @@ test('film: skip, lite mode, and the last scene leads into the app', async ({ pa
   await expect(page.getByTestId('quick-start')).toBeInViewport({ timeout: 10_000 });
 });
 
+test('film: four wheels, round and true on their axles, standing on the road', async ({ page }) => {
+  await offline(page);
+  await page.goto('/?capture=clean&quality=low');
+  await expect(page.getByTestId('ev3d')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  const wheels = await page.evaluate(() => {
+    type Three = typeof import('three');
+    const { scene, three: T } = (window as unknown as { __film: { debug(): { scene: import('three').Scene; three: Three } } }).__film.debug();
+    scene.updateMatrixWorld(true);
+    return ['WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR'].map((n) => {
+      const spin = scene.getObjectByName(`${n}Spin`)!;
+      const inv = spin.matrixWorld.clone().invert();
+      const axle = new T.Vector3(1, 0, 0).transformDirection(spin.matrixWorld);
+      let crownMin = Infinity, crownMax = 0, count = 0, ground = Infinity, sourceParts = 0;
+      const box = new T.Box3();
+      const v = new T.Vector3();
+      scene.getObjectByName(n)!.traverse((o) => {
+        const m = o as import('three').Mesh;
+        if (!m.isMesh) return;
+        if (/^(Rim1|Tireside|Tiretread)$/.test((m.material as import('three').Material).name)) sourceParts++;
+        if (!m.userData.tyre) return;
+        const pos = m.geometry.attributes.position!;
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+          ground = Math.min(ground, v.y);
+          v.applyMatrix4(inv);
+          const r = Math.hypot(v.y, v.z);
+          if (Math.abs(v.x) < 0.05) { crownMin = Math.min(crownMin, r); crownMax = Math.max(crownMax, r); }
+          box.expandByPoint(v);
+          count++;
+        }
+      });
+      // the tyre's outline, seen along the axle, must be centred on it
+      const c = box.getCenter(new T.Vector3());
+      return { n, axle: Math.abs(axle.x), roundness: crownMax - crownMin, offset: Math.hypot(c.y, c.z), ground, sourceParts, count };
+    });
+  });
+  for (const w of wheels) {
+    expect(w.count, w.n).toBeGreaterThan(1000); // the lathe-turned tyre, not the 36-sided source one
+    expect(w.sourceParts, w.n).toBe(0);
+    expect(w.axle, `${w.n} axle along x`).toBeGreaterThan(0.9999);
+    expect(w.roundness, `${w.n} crown is round`).toBeLessThan(0.0015);
+    expect(w.offset, `${w.n} centred on its axle`).toBeLessThan(0.001);
+    expect(Math.abs(w.ground), `${w.n} on the road`).toBeLessThan(0.01);
+  }
+});
+
 test('film: sound switch, and the launch demo after the film answers a press and hold', async ({ page }) => {
   await offline(page);
   await page.goto('/');
@@ -280,8 +326,10 @@ for (const path of ['/', '/map', '/vehicles', '/route', '/home-charging', '/home
     await offline(page);
     await page.goto(path);
     await expect(page.locator('main')).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(1);
+    // against the screen width: a phone browser widens its layout to fit an overflow, so innerWidth would hide it
+    const width = page.viewportSize()!.width;
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(overflow - width).toBeLessThanOrEqual(1);
     await expect(page.getByRole('navigation', { name: 'Main (mobile)' })).toBeVisible();
   });
 }
