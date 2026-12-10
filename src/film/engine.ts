@@ -136,6 +136,7 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
   rig.add(platform.group);
 
   let car: CarRig | undefined;
+  let carCorners: THREE.Vector3[] = [];
   let airflow: ReturnType<typeof buildAirflow> | undefined;
   // the wind tunnel's giant figure, behind the car
   const giant = buildGiant(DEMO_CAR.dragCd.toFixed(2));
@@ -144,6 +145,7 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
   const ready = loadCar(opts.onLoad, { transmission: T.transmission }).then(async (c) => {
     car = c;
     rig.add(c.root);
+    carCorners = [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3());
     platform.setPortPosition(c.port.position);
     env.setPlugTarget(c.port.position, c.port.normal);
     // compile every material before the first frame, in parallel where the driver allows it
@@ -192,8 +194,62 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
 
   let distScale = 1;
   let portrait = false;
+  /** a phone held sideways */
+  let short = false;
   let resScale = 1;
   const _t = new THREE.Vector3();
+  const _p = new THREE.Vector3();
+  const fitCam = new THREE.PerspectiveCamera();
+  /**
+   * Phones: measures the car on screen and steps back along the view line until it fits (wheels and
+   * lamps in frame). Portrait: across the narrow width, then centred. Landscape phones (short
+   * screens): with the car kept beside the text, where the composition puts it (shiftX). On the road,
+   * where the barriers sit just behind the camera, it opens the lens instead of stepping back.
+   * Close-ups (fit < 1) keep part of their crop. Returns the lens factor and the horizontal centring.
+   */
+  const fitCar = (s: FilmState, tx: number, ty: number, tz: number, shiftX: number | null) => {
+    const fit = s.cam.fit ?? 1;
+    let lens = 1;
+    let mid = 0;
+    if (!carCorners.length || fit < 0.01) return { lens, sx: 0 };
+    // the body's box in rig space (not the light beams, which reach far ahead), grown with the exploded view
+    const e = s.explode;
+    const hw = 1.0 + 0.7 * e;
+    const top = 1.25 + 1.6 * e + 2.4 * s.lift;
+    carCorners.forEach((c, i) => c.set(i & 1 ? hw : -hw, i & 2 ? top : 0.02, (i & 4 ? 2.42 + 0.5 * e : -1.94 - 0.5 * e) + s.carZ));
+    _t.set(tx, ty, tz);
+    for (let i = 0; i < 3; i++) {
+      fitCam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(s.cam.fov / 2)) * lens));
+      fitCam.aspect = camera.aspect;
+      fitCam.position.copy(camera.position);
+      fitCam.lookAt(_t);
+      fitCam.updateProjectionMatrix();
+      fitCam.updateMatrixWorld();
+      let lo = Infinity;
+      let hi = -Infinity;
+      let bot = Infinity;
+      let up = -Infinity;
+      for (const c of carCorners) {
+        _p.copy(c).project(fitCam);
+        if (_p.z > 1 || _p.z < -1) continue;
+        lo = Math.min(lo, _p.x);
+        hi = Math.max(hi, _p.x);
+        bot = Math.min(bot, _p.y);
+        up = Math.max(up, _p.y);
+      }
+      if (!Number.isFinite(lo)) return { lens: 1, sx: 0 };
+      mid = (lo + hi) / 2;
+      // the composition moves the picture by 2·shift in screen units: the car must fit after that move
+      const kx = shiftX === null ? (hi - lo) / 2 / 0.86 : Math.max(hi / (0.9 - 2 * shiftX), -lo / (0.9 + 2 * shiftX));
+      const k = Math.min(3.5, Math.max(kx, (up - bot) / 2 / (shiftX === null ? 0.7 : 0.8)));
+      if (k < 1.01) break;
+      const want = 1 + (k - 1) * fit;
+      const back = 1 + (want - 1) * (1 - 0.8 * s.road);
+      camera.position.sub(_t).multiplyScalar(back).add(_t);
+      lens *= want / back;
+    }
+    return { lens, sx: shiftX === null ? (-mid / 2) * fit : shiftX };
+  };
   const resize = () => {
     const box = canvas.parentElement ?? canvas;
     const w = Math.max(1, box.clientWidth);
@@ -205,6 +261,7 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     camera.aspect = w / h;
     distScale = Math.min(2.1, Math.max(1, 1.35 / camera.aspect));
     portrait = camera.aspect < 1;
+    short = !portrait && h <= 500;
     camera.updateProjectionMatrix();
     buildComposer();
     composer?.setSize(w, h);
@@ -291,9 +348,15 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     const [px, py, pz] = s.cam.pos;
     const [tx, ty, tz] = s.cam.target;
     camera.position.set(px, py, pz);
-    // portrait screens: step back along the view line so the car stays in frame
-    const pull = 1 + (distScale - 1) * (s.cam.fit ?? 1);
-    if (pull > 1.001) camera.position.sub(_t.set(tx, ty, tz)).multiplyScalar(pull).add(_t);
+    // phones: step back along the view line so the car stays in frame (measured); tablets: by the aspect
+    const rtl = document.documentElement.dir === 'rtl' ? -1 : 1;
+    let lens = 1;
+    let fitSx = 0;
+    if ((portrait || short) && !manual) ({ lens, sx: fitSx } = fitCar(s, tx, ty, tz, portrait ? null : (s.cam.shift?.[0] ?? 0) * rtl));
+    else {
+      const pull = 1 + (distScale - 1) * (s.cam.fit ?? 1);
+      if (pull > 1.001) camera.position.sub(_t.set(tx, ty, tz)).multiplyScalar(pull).add(_t);
+    }
     if (manual) {
       const off = camera.position.clone().sub(new THREE.Vector3(tx, ty, tz));
       off.applyAxisAngle(new THREE.Vector3(0, 1, 0), orbit.yaw);
@@ -311,15 +374,15 @@ export function createFilm(canvas: HTMLCanvasElement, opts: FilmOptions): Film {
     camera.lookAt(tx, ty, tz);
     // composition: move the car away from the text (landscape: sideways and vertically; portrait: vertically)
     // right-to-left languages put the text on the right: the car moves the other way
-    const rtl = document.documentElement.dir === 'rtl' ? -1 : 1;
-    const sx = portrait ? 0 : (s.cam.shift?.[0] ?? 0) * rtl;
+    const sx = portrait || short ? fitSx : (s.cam.shift?.[0] ?? 0) * rtl;
     const sy = (s.cam.shift?.[1] ?? 0) * (portrait ? 1.15 : 1);
     const vw = canvas.clientWidth || 1;
     const vh = canvas.clientHeight || 1;
     if (Math.abs(sx) > 1e-4 || Math.abs(sy) > 1e-4) camera.setViewOffset(vw, vh, -sx * vw, -sy * vh, vw, vh);
     else if (camera.view) camera.clearViewOffset();
-    if (Math.abs(camera.fov - s.cam.fov) > 0.01 || camera.view) {
-      camera.fov = s.cam.fov;
+    const fov = lens > 1.001 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(s.cam.fov / 2)) * lens)) : s.cam.fov;
+    if (Math.abs(camera.fov - fov) > 0.01 || camera.view) {
+      camera.fov = fov;
       camera.updateProjectionMatrix();
     }
 

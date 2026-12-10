@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useT } from '../lib/i18n';
+import { liteMode } from '../lib/prefs';
 import { FILM_COPY, fill } from './copy';
 import { at, filmState, sceneAt, socCurve, SCENES, TOTAL_WEIGHT, window4, type FilmState, type SceneId } from './timeline';
 import { DEMO_CAR, ROUTE, scenario, START_SOC } from './story';
@@ -260,15 +261,16 @@ export function Film({ start = true }: { start?: boolean }) {
     hud.current[k] = el;
   };
 
-  const toggleLite = () => {
-    const next = !lite;
-    try {
-      localStorage.setItem('voltroute:lite', next ? '1' : '0');
-    } catch {
-      /* ignore */
-    }
-    setQuality(next ? 'low' : initialQuality() === 'low' ? 'medium' : initialQuality());
-  };
+  // lite mode is chosen here or in the menu (lib/prefs); the film applies it and reports its own drops
+  useEffect(
+    () =>
+      liteMode.subscribe((on, chosen) => {
+        if (chosen) setQuality(on ? 'low' : initialQuality() === 'low' ? 'medium' : initialQuality());
+      }),
+    [],
+  );
+  useEffect(() => liteMode.report(lite), [lite]);
+  const toggleLite = () => liteMode.choose(!lite);
 
   // a straight cut to the app: scrolling twenty screens smoothly would play the whole film on the way
   const skip = () => {
@@ -300,7 +302,7 @@ export function Film({ start = true }: { start?: boolean }) {
   const split = (t: string) => t.split(' · ');
 
   return (
-    <section ref={section} id="film" aria-label="VOLTROUTE AI, the film" className="relative" style={{ height: `${TOTAL_WEIGHT * 82 + 100}svh` }}>
+    <section ref={section} id="film" aria-label="VOLTROUTE AI, the film" className="relative bg-[#030405]" style={{ height: `${TOTAL_WEIGHT * 82 + 100}svh` }}>
       <div className="sr-only">
         <h1>VOLTROUTE AI: {c.s1.title}</h1>
         <p>{c.s1.text}</p>
@@ -466,7 +468,7 @@ export function Film({ start = true }: { start?: boolean }) {
           <div ref={ov(['routing', 0.36], ['routing', 0.98])} className="pointer-events-auto absolute inset-x-4 bottom-6 sm:inset-x-auto sm:end-6 sm:w-[380px] lg:bottom-10 lg:end-10">
             <div className="film-panel p-4 sm:p-5">
               <p className="flex items-center gap-2 text-sm text-amber"><span className="inline-block h-1.5 w-1.5 rounded-full bg-amber" />{fill(c.s8.alert, { soc: story.alertSoc })}</p>
-              <p className="mt-2 text-sm leading-relaxed text-ice/85 max-sm:text-[13px]">{fill(c.s8.why, { km: nf.format(Math.round(story.toStation + story.legB)), direct: story.directSoc })}</p>
+              <p className="film-route-extra mt-2 text-sm leading-relaxed text-ice/85 max-sm:text-[13px]">{fill(c.s8.why, { km: nf.format(Math.round(story.toStation + story.legB)), direct: story.directSoc })}</p>
               <div className="mt-4 border-t border-titanium/10 pt-4">
                 <p className="text-xs text-electric">{c.s8.pick}</p>
                 <p className="mt-1 text-lg font-medium">{ROUTE.station.name}, Karmiel</p>
@@ -478,7 +480,7 @@ export function Film({ start = true }: { start?: boolean }) {
                 </dl>
                 <p className="mt-3 text-[11px] text-titanium"><Note tone="estimate">{c.estimate}</Note> <Note>{c.demo}</Note></p>
               </div>
-              <p className="mt-3 hidden text-[12px] leading-relaxed text-titanium sm:block">{c.s8.checks}</p>
+              <p className="film-route-extra mt-3 hidden text-[12px] leading-relaxed text-titanium sm:block">{c.s8.checks}</p>
               <Link to={`/map?soc=${story.alertSoc}`} className="mt-3 inline-flex text-sm text-electric underline-offset-4 hover:underline">{c.s8.open}</Link>
             </div>
           </div>
@@ -492,7 +494,7 @@ export function Film({ start = true }: { start?: boolean }) {
               <p className="film-num text-energy"><span ref={hk('soc2')}>—</span><span className="text-[0.4em]"> %</span></p>
               <div className="mt-2 h-[3px] w-48 overflow-hidden rounded bg-titanium/20"><div ref={hk('bar2')} className="h-full origin-left bg-energy" /></div>
             </div>
-            <div className="flex flex-wrap gap-x-8 gap-y-2">
+            <div className="grid grid-cols-3 gap-x-4 gap-y-2 sm:flex sm:flex-wrap sm:gap-x-8">
               <Stat label="DC" value={<span ref={hk('kw')}>—</span>} />
               <Stat label={c.s9.added} value={<span ref={hk('added')}>0</span>} />
               <Stat label={c.s9.left} value={<span ref={hk('left')}>—</span>} />
@@ -515,9 +517,10 @@ export function Film({ start = true }: { start?: boolean }) {
         </div>
 
         {/* controls */}
-        <div className="pointer-events-auto absolute end-4 top-20 flex items-center gap-2 lg:end-10">
+        {/* phones: lite mode lives in the menu, so the two chips left fit on one line down to 320 px */}
+        <div className="pointer-events-auto absolute end-4 top-20 flex items-center gap-2 whitespace-nowrap lg:end-10 [@media(max-height:500px)]:top-16">
           <SoundChip label={c.sound} title={c.soundLabel} volumeLabel={c.volume} />
-          {use3d && <button type="button" onClick={toggleLite} aria-pressed={lite} className={`film-chip ${lite ? 'film-chip--on' : ''}`} data-testid="lite-toggle">{c.lite}</button>}
+          {use3d && <button type="button" onClick={toggleLite} aria-pressed={lite} className={`film-chip max-sm:!hidden ${lite ? 'film-chip--on' : ''}`} data-testid="lite-toggle">{c.lite}</button>}
           <button type="button" onClick={skip} className="film-chip" data-testid="skip-film">{c.skip}</button>
         </div>
         <Progress subscribe={subscribe} />
@@ -681,7 +684,7 @@ function Title({ text, words }: { text: string; words: boolean }) {
 
 function Block({ r, className = '', children }: { r: (el: HTMLElement | null) => void; className?: string; children: ReactNode }) {
   return (
-    <div ref={r} aria-hidden className={`absolute inset-0 mx-auto flex max-w-[1440px] flex-col px-6 lg:px-10 ${className}`} style={{ visibility: 'hidden' }}>
+    <div ref={r} aria-hidden className={`film-block absolute inset-0 mx-auto flex max-w-[1440px] flex-col px-6 lg:px-10 ${className}`} style={{ visibility: 'hidden' }}>
       <div>{children}</div>
     </div>
   );
@@ -689,7 +692,7 @@ function Block({ r, className = '', children }: { r: (el: HTMLElement | null) =>
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div>
+    <div className="shrink-0">
       <p className="film-readout">{value}</p>
       <p className="film-spec__l">{label}</p>
     </div>

@@ -6,7 +6,7 @@ export function Credits() {
     <>
       <PageHeader eyebrow="Credits" title="Photographs, 3D and data">Every photograph is used under its licence and loaded from its original host. The 3D model, data sources and fonts are listed below.</PageHeader>
       <Wrap className="pb-24">
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {ALL_PHOTOS.map((p) => (
             <li key={p.src} className="panel flex gap-3 p-3 text-sm">
               <img src={p.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-16 w-24 shrink-0 rounded-lg object-cover" />
