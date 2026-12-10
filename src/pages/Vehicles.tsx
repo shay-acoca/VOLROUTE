@@ -24,8 +24,8 @@ export default function Vehicles() {
         <Matcher />
         <h2 className="mb-4 mt-14 text-2xl font-semibold tracking-tight">All versions</h2>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Brand">
-          <button onClick={() => setBrand('')} className={`rounded-full px-3 py-1.5 text-sm ${!brand ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>All ({VEHICLES.length})</button>
-          {brands.map((b) => <button key={b} onClick={() => setBrand(b)} className={`rounded-full px-3 py-1.5 text-sm ${brand === b ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>{b}</button>)}
+          <button onClick={() => setBrand('')} className={`rounded-full px-3 py-1.5 text-sm ${!brand ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>All ({VEHICLES.length})</button>
+          {brands.map((b) => <button key={b} onClick={() => setBrand(b)} className={`rounded-full px-3 py-1.5 text-sm ${brand === b ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>{b}</button>)}
         </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((v) => {

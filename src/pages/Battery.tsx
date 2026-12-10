@@ -110,7 +110,7 @@ function Optimizer() {
           <label className="block"><span className="label">Average consumption (kWh/100 km)</span><input className="field mt-1" type="number" step="0.1" min={8} max={40} value={b} onChange={(e) => setBase(Number(e.target.value) || undefined)} /></label>
           <label className="block"><span className="label">Electricity price (₪/kWh)</span><input className="field mt-1" type="number" step="0.01" min={0} max={5} value={price} onChange={(e) => setPrice(Number(e.target.value))} /></label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={c.ac} onChange={(e) => setC({ ...c, ac: e.target.checked })} /> Climate control on</label>
-          <div className="flex gap-1" role="group" aria-label="Driving style">{(['eco', 'normal', 'sporty'] as const).map((s) => <button key={s} onClick={() => setC({ ...c, style: s })} className={`flex-1 rounded-full px-3 py-1.5 text-sm capitalize ${c.style === s ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>{s}</button>)}</div>
+          <div className="flex gap-1" role="group" aria-label="Driving style">{(['eco', 'normal', 'sporty'] as const).map((s) => <button key={s} onClick={() => setC({ ...c, style: s })} className={`flex-1 rounded-full px-3 py-1.5 text-sm capitalize ${c.style === s ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>{s}</button>)}</div>
         </div>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

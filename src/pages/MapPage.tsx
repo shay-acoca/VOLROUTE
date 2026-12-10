@@ -142,7 +142,7 @@ export default function MapPage() {
         {geoMsg && <span className="text-amber" role="status">{geoMsg}</span>}
         <div className="ms-auto flex flex-wrap gap-1" role="tablist" aria-label="Recommendation mode">
           {(['best', 'nearest', 'fastest', 'cheapest'] as FinderMode[]).map((m) => (
-            <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-full px-3 py-1.5 ${mode === m ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>{t(m)}</button>
+            <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-full px-3 py-1.5 ${mode === m ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>{t(m)}</button>
           ))}
         </div>
       </div>

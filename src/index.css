@@ -11,6 +11,8 @@
   --color-carbon: #131619;
   --color-titanium: #a3a8ae;
   --color-electric: #3984ff;
+  /* the same blue, deep enough for white text on selected chips (4.7:1, WCAG AA) */
+  --color-electric-strong: #2b6de6;
   --color-ice: #ecebe6;
   --color-energy: #39d98a;
   --color-amber: #f5b14c;
