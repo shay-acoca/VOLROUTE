@@ -12,6 +12,48 @@ import { beamMaterial, ghostMaterial } from './shaders';
 
 export const MODEL_URL = '/models/voltroute-gt.glb';
 
+/**
+ * Heading of a wheel's axle in the ground plane (radians, from +x towards +z), from its rim: seen
+ * from above, the rim's vertices spread along the wheel's plane, so the axle is the direction in
+ * which they spread least.
+ */
+function axleYaw(rim: THREE.Object3D): number {
+  const v = new THREE.Vector3();
+  let n = 0;
+  let mx = 0;
+  let mz = 0;
+  let xx = 0;
+  let zz = 0;
+  let xz = 0;
+  rim.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const pos = mesh.geometry.getAttribute('position');
+    const step = Math.max(1, Math.floor(pos.count / 4000));
+    for (let i = 0; i < pos.count; i += step) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      n++;
+      mx += v.x;
+      mz += v.z;
+      xx += v.x * v.x;
+      zz += v.z * v.z;
+      xz += v.x * v.z;
+    }
+  });
+  if (!n) return 0;
+  mx /= n;
+  mz /= n;
+  const a = xx / n - mx * mx;
+  const c = zz / n - mz * mz;
+  const b = xz / n - mx * mz;
+  // major axis of the (x, z) spread = the wheel's plane; the axle is at right angles to it
+  const plane = 0.5 * Math.atan2(2 * b, a - c);
+  let yaw = plane + Math.PI / 2;
+  while (yaw > Math.PI / 2) yaw -= Math.PI;
+  while (yaw < -Math.PI / 2) yaw += Math.PI;
+  return yaw;
+}
+
 export const WHEELS = {
   fl: new THREE.Vector3(0.98, 0.38, 1.49),
   fr: new THREE.Vector3(-0.98, 0.38, 1.48),
@@ -61,7 +103,8 @@ export interface CarRig {
   setScan(z: number): void;
   setExplode(t: number, lift?: number): void;
   setHeadlights(v: number, time: number, beams?: number): void;
-  spin(angle: number): void;
+  /** Turns the wheels for this distance travelled (metres), without slipping. */
+  roll(distance: number): void;
   setPort(open: number): void;
   /** world position of the charge port inlet (where the plug goes) and its outward normal */
   port: { position: THREE.Vector3; normal: THREE.Vector3 };
@@ -93,20 +136,26 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
   for (const child of top.children.slice()) root.attach(child);
   root.attach(top);
 
-  const carbon = carbonTextures(14);
+  const carbon = carbonTextures(64); // a fine twill on the sills, not a pattern of tiles
   const paint = new THREE.MeshPhysicalMaterial({ color: LOOK.paint, metalness: 0.82, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.35 });
   const carbonMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: carbon.map, normalMap: carbon.normal, normalScale: new THREE.Vector2(0.35, 0.35), metalness: 0.35, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.05 });
   const glass = opts.transmission
-    ? new THREE.MeshPhysicalMaterial({ color: '#c9d4de', metalness: 0, roughness: 0.04, transmission: 0.92, thickness: 0.004, ior: 1.5, envMapIntensity: 1.4, side: THREE.DoubleSide, attenuationColor: new THREE.Color('#2a3440'), attenuationDistance: 0.4 })
-    : new THREE.MeshPhysicalMaterial({ color: '#0d1116', metalness: 0, roughness: 0.03, transparent: true, opacity: 0.45, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false });
+    ? // tinted automotive glass: a grey-green tint, sharp reflections, the cabin still readable
+      new THREE.MeshPhysicalMaterial({ color: '#b4bec6', metalness: 0, roughness: 0.015, transmission: 0.9, thickness: 0.005, ior: 1.52, envMapIntensity: 1.8, side: THREE.DoubleSide, attenuationColor: new THREE.Color('#1c2a2a'), attenuationDistance: 0.22 })
+    : new THREE.MeshPhysicalMaterial({ color: '#0a0e12', metalness: 0, roughness: 0.02, transparent: true, opacity: 0.58, envMapIntensity: 1.9, side: THREE.DoubleSide, depthWrite: false });
   const leather = new THREE.MeshPhysicalMaterial({ color: LOOK.leather, roughness: 0.62, sheen: 0.4, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff') });
   const black = new THREE.MeshPhysicalMaterial({ color: '#0b0c0e', roughness: 0.5, sheen: 0.2, sheenRoughness: 0.8 });
   const alcantara = new THREE.MeshStandardMaterial({ color: '#1a1c20', roughness: 0.95 });
   const alu = new THREE.MeshStandardMaterial({ color: '#c4c9cf', metalness: 1, roughness: 0.32 });
   const rim = new THREE.MeshPhysicalMaterial({ color: '#8d939a', metalness: 1, roughness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.1 });
   const caliper = new THREE.MeshPhysicalMaterial({ color: LOOK.caliper, metalness: 0.25, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
-  const head = new THREE.MeshStandardMaterial({ color: '#0a0b0d', emissive: '#e6efff', emissiveIntensity: 0, roughness: 0.2 });
-  const tail = new THREE.MeshStandardMaterial({ color: '#160304', emissive: '#ff1a2a', emissiveIntensity: 0, roughness: 0.25 });
+  // Lamps: a glossy lens over a chrome reflector, so they read as lamp units even when off, and
+  // light up as a crisp LED signature rather than a flat white patch.
+  const head = new THREE.MeshPhysicalMaterial({ color: '#9aa3ad', metalness: 0.9, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.02, emissive: '#e4ecff', emissiveIntensity: 0 });
+  // tail lamps: deep red lens; kept below the level where tone mapping would wash the red to white
+  const tail = new THREE.MeshPhysicalMaterial({ color: '#3a0408', metalness: 0.2, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.03, emissive: '#ff0612', emissiveIntensity: 0 });
+  // rear turn signals: amber lens, off (they were glowing all the time)
+  const signal = new THREE.MeshPhysicalMaterial({ color: '#3d2304', metalness: 0.2, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 });
 
   const shellSolids: THREE.Mesh[] = [];
   const ghosts: THREE.Mesh[] = [];
@@ -133,6 +182,7 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     else if (m === 'Rim2') mat = rim;
     else if (m === 'Brake') mat = caliper;
     else if (m === 'Headlight') mat = head;
+    else if (m === 'Signallight') mat = signal;
     else if (m === 'Brakelight') mat = tail;
     else if (m === 'Disc') {
       src.color.set('#5b6066');
@@ -141,7 +191,8 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
       src.emissive.set('#bcd3ff');
       src.emissiveIntensity = 1.4;
     }
-    // keep the baked occlusion from the source materials
+    // keep the baked occlusion from the source materials (their normal maps are a metallic-flake
+    // noise that reads as grain at this texture size, so they are left out on purpose)
     if (mat !== src && src.aoMap && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && mat !== glass) {
       const withAo = (mat as THREE.MeshStandardMaterial).clone();
       withAo.aoMap = src.aoMap;
@@ -168,19 +219,50 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     }
   }
 
-  // Wheels: a pivot at each hub so the tyre turns about the axle (x axis).
+  // Wheels. The source model has its front wheels steered about 30°: they are turned back
+  // straight about their steering axis (the node origin), so all four axles run along x. Then each
+  // wheel gets a pivot at its hub and spins about its own axle; the calipers stay still.
+  root.updateMatrixWorld(true);
+  for (const n of ['WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR']) {
+    const w = root.getObjectByName(n);
+    const rim = root.getObjectByName(`${n}Rim`);
+    if (!w || !rim) continue;
+    const yaw = axleYaw(rim);
+    if (Math.abs(yaw) > 0.01) w.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), yaw);
+  }
+  root.updateMatrixWorld(true);
+  // Each corner is a chain of groups, so no two animations write the same transform:
+  //   corner (moved by the exploded view) → suspension (vertical travel) → steer (yaw about the
+  //   kingpin) → spin (roll about the axle) → the wheel. The caliper hangs on the steer group:
+  //   it follows the wheel but does not turn with it. All start neutral: straight, no travel.
   const spinners: THREE.Object3D[] = [];
+  let tyreRadius = 0;
   for (const n of ['WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR']) {
     const w = root.getObjectByName(n);
     if (!w) continue;
-    const pivot = new THREE.Group();
-    pivot.name = `${n}Pivot`;
-    w.getWorldPosition(pivot.position);
-    root.add(pivot);
-    pivot.attach(w);
-    pivot.userData.explode = w.userData.explode;
-    spinners.push(pivot);
+    tyreRadius = Math.max(tyreRadius, new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3()).y / 2);
+    const corner = new THREE.Group();
+    corner.name = `${n}Pivot`;
+    w.getWorldPosition(corner.position);
+    const suspension = new THREE.Group();
+    suspension.name = `${n}Suspension`;
+    const steer = new THREE.Group();
+    steer.name = `${n}Steer`;
+    const spin = new THREE.Group();
+    spin.name = `${n}Spin`;
+    corner.add(suspension);
+    suspension.add(steer);
+    steer.add(spin);
+    root.add(corner);
+    root.updateMatrixWorld(true);
+    spin.attach(w);
+    const pad = w.getObjectByName(`${n}BrakePad`);
+    if (pad) steer.attach(pad);
+    corner.userData.explode = w.userData.explode;
+    spinners.push(spin);
   }
+  // rolling without slipping: angle = distance / radius (0.384 m for this tyre)
+  const rollRadius = tyreRadius > 0.2 ? tyreRadius : 0.38;
 
   // Explode targets: offsets stored in each part's parent space.
   const parts: { o: THREE.Object3D; base: THREE.Vector3; off: THREE.Vector3 }[] = [];
@@ -254,12 +336,13 @@ export async function loadCar(onProgress?: (f: number) => void, opts: { transmis
     },
     setHeadlights(v, time, beamsVisible = 1) {
       const flicker = v > 0 && v < 1 ? 0.75 + 0.25 * Math.sin(time * 40) * Math.sin(time * 13) : 1;
-      head.emissiveIntensity = 7 * v * flicker;
-      tail.emissiveIntensity = 3.5 * Math.min(1, v * 1.5);
-      beamMat.uniforms.uAmount!.value = v * (1 - explodeNow) * 0.7 * beamsVisible;
+      head.emissiveIntensity = 2.6 * v * flicker;
+      tail.emissiveIntensity = 1.5 * Math.min(1, v * 1.5);
+      beamMat.uniforms.uAmount!.value = v * (1 - explodeNow) * 0.5 * beamsVisible;
       for (const b of beams) b.visible = v > 0.01 && explodeNow < 0.05 && beamsVisible > 0.01;
     },
-    spin(angle) {
+    roll(distance) {
+      const angle = distance / rollRadius;
       for (const s of spinners) s.rotation.x = angle;
     },
     setPort(open) {

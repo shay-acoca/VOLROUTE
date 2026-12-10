@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_CAR, ROUTE, scenario, STATION } from './story';
 import { cumulative, sliceTo, pointAt, between, type LonLat } from './routeGeo';
 import { SAFETY_RESERVE } from '../lib/core';
+import { addEnergyWh, batteryPowerKw, BRAKE_KMH_PER_S, DRIVE } from './drive';
 import stations from '../../public/data/stations.json';
 
 describe('film story', () => {
@@ -51,5 +52,40 @@ describe('route geometry', () => {
     expect(mid[0]![1]).toBeCloseTo(0.5, 6);
     expect(mid.at(-1)![1]).toBeCloseTo(1.5, 6);
     expect(sliceTo(line, cum, 1).length).toBe(3);
+  });
+});
+
+describe('launch demo power', () => {
+  it('draws power to accelerate, recovers some when braking, and stays within the drive limits', () => {
+    expect(batteryPowerKw(0, 9.6)).toBe(0); // standing still: no power yet
+    const accel = batteryPowerKw(60, 9.6);
+    expect(accel).toBeGreaterThan(300);
+    expect(accel).toBeLessThanOrEqual(DRIVE.maxDriveKw);
+    const cruise = batteryPowerKw(100, 0);
+    expect(cruise).toBeGreaterThan(5);
+    expect(cruise).toBeLessThan(30); // a steady 100 km/h costs tens of kW, not hundreds
+    const brake = batteryPowerKw(100, -9.7);
+    expect(brake).toBeLessThan(0);
+    expect(brake).toBeGreaterThanOrEqual(-DRIVE.maxRegenKw);
+  });
+
+  it('recovers less energy on braking than the acceleration used', () => {
+    const dt = 0.01;
+    let used = 0;
+    let v = 0;
+    while (v < 100) {
+      const a = 9.6; // m/s²
+      used = addEnergyWh(used, batteryPowerKw(v, a), dt);
+      v += a * 3.6 * dt;
+    }
+    let back = 0;
+    while (v > 0) {
+      back = addEnergyWh(back, batteryPowerKw(v, -BRAKE_KMH_PER_S / 3.6), dt);
+      v -= BRAKE_KMH_PER_S * dt;
+    }
+    expect(used).toBeGreaterThan(200); // ½mv² of 2.15 t at 100 km/h is ≈ 230 Wh before losses
+    expect(used).toBeLessThan(400);
+    expect(back).toBeLessThan(0);
+    expect(-back).toBeLessThan(used);
   });
 });

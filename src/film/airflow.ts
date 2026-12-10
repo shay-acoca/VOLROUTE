@@ -21,6 +21,12 @@ export function buildAirflow(car: THREE.Object3D) {
     // the outer body panels are enough to trace the air (and far cheaper than the whole model)
     if (m.isMesh && (m.material as THREE.Material).blending !== THREE.AdditiveBlending && /^Body(Hood|Rear|Roof|Windshield$|Pillars|Panels|Door[LR]Color)/.test(owner(m))) targets.push(m);
   });
+  // the flank lines also go round the tyres, which stand out of the body
+  const flankTargets = [...targets];
+  car.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && /^Wheel(Front|Rear)[LR]$/.test(owner(m))) flankTargets.push(m);
+  });
   const ray = new THREE.Raycaster();
   const down = new THREE.Vector3(0, -1, 0);
   const left = new THREE.Vector3(-1, 0, 0);
@@ -34,7 +40,7 @@ export function buildAirflow(car: THREE.Object3D) {
   };
 
   // over the top: hit height + clearance that grows with distance from the body
-  for (const x of [-0.7, -0.45, -0.2, 0.05, 0.3, 0.55, 0.78]) {
+  for (const x of [-0.72, -0.58, -0.44, -0.3, -0.16, -0.02, 0.12, 0.26, 0.4, 0.54, 0.66, 0.78]) {
     const pts: THREE.Vector3[] = [];
     for (const z of zs) {
       ray.set(new THREE.Vector3(x, 3, z), down);
@@ -51,12 +57,12 @@ export function buildAirflow(car: THREE.Object3D) {
     for (let i = 0; i < first; i++) pts[i]!.y = pts[first]!.y - (first - i) * 0.006;
     curves.push(new THREE.CatmullRomCurve3(smoothPts(pts, 6, 'y')));
   }
-  // along the left flank at three heights
-  for (const y of [0.56, 0.72]) {
+  // along the left flank at four heights
+  for (const y of [0.46, 0.58, 0.7, 0.82]) {
     const pts: THREE.Vector3[] = [];
     for (const z of zs) {
       ray.set(new THREE.Vector3(3, y, z), left);
-      const hit = ray.intersectObjects(targets, false)[0];
+      const hit = ray.intersectObjects(flankTargets, false)[0];
       const x = hit && hit.point.x > 0.3 ? hit.point.x + 0.04 : 0.95;
       pts.push(new THREE.Vector3(x, y, z));
     }
@@ -74,9 +80,10 @@ export function buildAirflow(car: THREE.Object3D) {
       void main(){
         float x = vUv.x;
         float t = fract(x * 3.0 - uTime * 0.6 + vPhase);
-        float streak = pow(smoothstep(0.0, 0.8, t) * (1.0 - smoothstep(0.82, 1.0, t)), 2.0);
-        float ends = smoothstep(0.0, 0.18, x) * (1.0 - smoothstep(0.8, 1.0, x));
-        vec3 c = vec3(0.7, 0.82, 1.0) * (0.03 + streak * 0.75) * ends * uAmount;
+        // a puff of smoke with a bright head and a long fading tail, like a wind-tunnel smoke rake
+        float streak = pow(smoothstep(0.0, 0.85, t) * (1.0 - smoothstep(0.86, 1.0, t)), 1.6);
+        float ends = smoothstep(0.0, 0.14, x) * (1.0 - smoothstep(0.82, 1.0, x));
+        vec3 c = vec3(0.74, 0.85, 1.0) * (0.07 + streak * 1.25) * ends * uAmount;
         gl_FragColor = vec4(c, 1.0);
       }`,
     transparent: true,
@@ -85,7 +92,8 @@ export function buildAirflow(car: THREE.Object3D) {
     toneMapped: false,
   });
   curves.forEach((c, i) => {
-    const geo = new THREE.TubeGeometry(c, 220, 0.0022, 5, false);
+    // ~1 cm wide: thin enough to read as smoke lines, wide enough to show at the camera's distance
+    const geo = new THREE.TubeGeometry(c, 240, 0.005, 6, false);
     geo.setAttribute('aPhase', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position!.count).fill((i * 0.37) % 1), 1));
     const m = new THREE.Mesh(geo, mat);
     m.renderOrder = 6;

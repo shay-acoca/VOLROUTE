@@ -60,9 +60,9 @@ export default function RoutePlanner() {
                 <p className="mt-1 text-xs text-titanium">Route: {plan.source === 'router' ? 'road network (OSRM)' : 'straight-line estimate × 1.3 (router unavailable)'}.</p>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Stat label="Distance" value={`${plan.km} km`} />
+                <Stat label={t('kDistance')} value={`${plan.km} km`} />
                 <Stat label="Driving" value={fmtMin(plan.driveMinutes)} />
-                <Stat label="Consumption" value={`${plan.kwh100}`} sub={`kWh/100 km · ${plan.energyKwh} kWh total`} />
+                <Stat label={t('kConsumption')} value={`${plan.kwh100}`} sub={`kWh/100 km · ${plan.energyKwh} kWh total`} />
                 <Stat label="Charging" value={fmtMin(plan.chargeMinutes)} sub={`~₪${plan.cost}`} />
               </div>
               <BatteryChart plan={plan} min={arrive} />

@@ -17,7 +17,7 @@
  */
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsVariants } from '@gltf-transform/extensions';
-import { dedup, prune, weld, meshopt, textureCompress, resample, simplify } from '@gltf-transform/functions';
+import { dedup, prune, weld, meshopt, textureCompress, resample, simplifyPrimitive } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import fs from 'node:fs/promises';
@@ -96,12 +96,25 @@ doc.createExtension(KHRMaterialsVariants).dispose();
 for (const m of root.listMaterials()) if (/Pearl|Graphite/.test(m.getName())) m.dispose();
 
 // 3. Optimise.
+function simplifyExceptPaint(options) {
+  return (document) => {
+    for (const mesh of document.getRoot().listMeshes()) {
+      for (const prim of mesh.listPrimitives()) {
+        if ((prim.getMaterial()?.getName() ?? '').startsWith('Paint')) continue;
+        simplifyPrimitive(prim, options);
+      }
+    }
+  };
+}
+
 await doc.transform(
   prune(),
   dedup(),
   weld(),
-  // dense meshes (wipers, interior trims, tyres) lose half their triangles below a visible error
-  simplify({ simplifier: MeshoptSimplifier, ratio: 0.55, error: 0.0004, lockBorder: true }),
+  // dense meshes (wipers, interior trims, tyres) lose half their triangles below a visible error.
+  // The painted body is left whole: simplified, its long triangles stretch the normals and the
+  // glossy clearcoat shows ripples in the reflections.
+  simplifyExceptPaint({ simplifier: MeshoptSimplifier, ratio: 0.55, error: 0.0004, lockBorder: true }),
   resample(),
   textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 88 }),
   meshopt({ encoder: MeshoptEncoder, level: 'high' }),

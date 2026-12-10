@@ -6,6 +6,7 @@ export interface FilmCopy {
   lite: string;
   sound: string;
   soundLabel: string;
+  volume: string;
   wind: string;
   cd: string;
   lab: string;
@@ -32,6 +33,7 @@ const en: FilmCopy = {
   lite: 'Lite mode',
   sound: 'Sound',
   soundLabel: 'Sound: tunnel air, electric drive, laser and charger',
+  volume: 'Volume',
   wind: 'Wind',
   cd: 'Coefficient',
   lab: 'VOLTROUTE GT concept · simulated tunnel',
@@ -82,6 +84,7 @@ const fr: FilmCopy = {
   lite: 'Mode allégé',
   sound: 'Son',
   soundLabel: 'Son : air de la soufflerie, moteur électrique, laser et borne',
+  volume: 'Volume',
   wind: 'Vent',
   cd: 'Coefficient',
   lab: 'Concept VOLTROUTE GT · soufflerie simulée',
@@ -132,6 +135,7 @@ const he: FilmCopy = {
   lite: 'מצב קל',
   sound: 'צליל',
   soundLabel: 'צליל: אוויר במנהרת הרוח, מנוע חשמלי, לייזר ועמדת טעינה',
+  volume: 'עוצמת קול',
   wind: 'רוח',
   cd: 'מקדם גרר',
   lab: 'קונספט VOLTROUTE GT · מנהרת רוח מדומה',
@@ -182,6 +186,7 @@ const ru: FilmCopy = {
   lite: 'Облегчённый режим',
   sound: 'Звук',
   soundLabel: 'Звук: воздух в трубе, электромотор, лазер и зарядка',
+  volume: 'Громкость',
   wind: 'Ветер',
   cd: 'Коэффициент',
   lab: 'Концепт VOLTROUTE GT · виртуальная аэротруба',
@@ -232,6 +237,7 @@ const ar: FilmCopy = {
   lite: 'الوضع الخفيف',
   sound: 'الصوت',
   soundLabel: 'الصوت: هواء النفق، المحرك الكهربائي، الليزر والشاحن',
+  volume: 'مستوى الصوت',
   wind: 'الرياح',
   cd: 'معامل السحب',
   lab: 'مفهوم VOLTROUTE GT · نفق رياح محاكى',

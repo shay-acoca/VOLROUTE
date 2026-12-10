@@ -31,6 +31,9 @@ export const DEMO_CAR = {
   /** highway consumption used for the trip, kWh/100 km */
   highwayKwh100: 18.5,
   dragCd: 0.24,
+  /** kerb weight with driver, kg; frontal area, m² */
+  massKg: 2150,
+  frontalM2: 2.2,
   zeroTo100: 2.9,
   /** 10 → 80 % on a 300 kW+ charger */
   dc1080Min: 18,

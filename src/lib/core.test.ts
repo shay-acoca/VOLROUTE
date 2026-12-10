@@ -191,6 +191,9 @@ describe('Volt AI (local mode)', () => {
     expect(ask('Which charger should I buy for my garden?', ctx).intent).toBe('home');
     expect(ask('How do I plan a trip to Eilat?', ctx).intent).toBe('trip');
     expect(ask('Why is my charging slow?', ctx).intent).toBe('slow');
+    expect(ask('How does fast charging work?', ctx).intent).toBe('fast');
+    expect(ask('Comment fonctionne la recharge rapide ?', ctx).intent).toBe('fast');
+    expect(ask('How do I use the 3D film and the launch demo?', ctx).links?.map((l) => l.to)).toEqual(['/', '/anatomy']);
   });
   it('understands the French questions', () => {
     expect(ask('Où trouver une borne compatible près de moi ?', ctx).intent).toBe('find');

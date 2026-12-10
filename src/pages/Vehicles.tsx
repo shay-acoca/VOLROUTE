@@ -24,8 +24,8 @@ export default function Vehicles() {
         <Matcher />
         <h2 className="mb-4 mt-14 text-2xl font-semibold tracking-tight">All versions</h2>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Brand">
-          <button onClick={() => setBrand('')} className={`rounded-full px-3 py-1.5 text-sm ${!brand ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>All ({VEHICLES.length})</button>
-          {brands.map((b) => <button key={b} onClick={() => setBrand(b)} className={`rounded-full px-3 py-1.5 text-sm ${brand === b ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>{b}</button>)}
+          <button onClick={() => setBrand('')} className={`rounded-full px-3 py-1.5 text-sm ${!brand ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>All ({VEHICLES.length})</button>
+          {brands.map((b) => <button key={b} onClick={() => setBrand(b)} className={`rounded-full px-3 py-1.5 text-sm ${brand === b ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>{b}</button>)}
         </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((v) => {
@@ -40,7 +40,7 @@ export default function Vehicles() {
                   <h2 className="text-xl font-semibold">{v.brand} {v.model}</h2>
                   <p className="text-sm text-titanium">{v.version} · {v.period}</p>
                   <dl className="mt-3 grid grid-cols-4 gap-2 text-sm">
-                    <div><dt className="label">Battery</dt><dd>{v.batteryKwh} kWh</dd></div>
+                    <div><dt className="label">{t('kBattery')}</dt><dd>{v.batteryKwh} kWh</dd></div>
                     <div><dt className="label">WLTP</dt><dd>{v.wltpKm} km</dd></div>
                     <div><dt className="label">DC</dt><dd>{v.dcKw} kW</dd></div>
                     <div><dt className="label">10→80</dt><dd>{v.dc1080Min} min</dd></div>

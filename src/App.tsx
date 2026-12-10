@@ -118,7 +118,7 @@ export function App() {
           <nav id="menu" aria-label="Main (menu)" className={`mx-auto grid max-w-[1440px] grid-cols-2 gap-1 px-4 pb-4 sm:grid-cols-3 ${inFilm ? 'bg-[#030405]/92 pt-2 backdrop-blur lg:grid-cols-4' : 'lg:grid-cols-4'}`}>
             {NAV.map(([to, k]) => <NavLink key={to} to={to} className="rounded-xl px-3 py-2.5 text-sm text-titanium hover:bg-carbon hover:text-ice">{t(k)}</NavLink>)}
             <div className="col-span-full flex gap-1 pt-2 sm:hidden" role="group" aria-label="Language (menu)">
-              {LANGS.map((l) => <button key={l.id} onClick={() => setLang(l.id)} aria-pressed={lang === l.id} className={`flex-1 rounded-lg py-2 text-xs ${lang === l.id ? 'bg-electric text-white' : 'bg-carbon text-titanium'}`}>{l.label}</button>)}
+              {LANGS.map((l) => <button key={l.id} onClick={() => setLang(l.id)} aria-pressed={lang === l.id} className={`flex-1 rounded-lg py-2 text-xs ${lang === l.id ? 'bg-electric-strong text-white' : 'bg-carbon text-titanium'}`}>{l.label}</button>)}
             </div>
           </nav>
         )}

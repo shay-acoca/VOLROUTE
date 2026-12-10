@@ -16,9 +16,9 @@ const LIMITS = [
 ];
 
 const EXAMPLES: Record<string, string[]> = {
-  en: ['Where can I find a compatible charger near me?', 'Which charger should I buy?', 'Can I reach Eilat?', 'Why is my battery draining fast?', 'How can I improve my range?', 'How do I protect my battery in summer?', 'Where should I put a charger in my garden?', 'When should I service my car?'],
-  fr: ['Où trouver une borne compatible près de moi ?', 'Quelle borne acheter ?', 'Puis-je atteindre Eilat ?', 'Pourquoi ma batterie se vide rapidement ?', 'Comment améliorer mon autonomie ?', 'Comment protéger ma batterie en été ?', 'Où placer une borne dans mon jardin ?', 'Quand entretenir ma voiture ?'],
-  he: ['איפה יש עמדה תואמת קרוב אליי?', 'איזה מטען ביתי לקנות?', 'האם אגיע לאילת?', 'למה הסוללה מתרוקנת מהר?', 'איך לשפר את הטווח?', 'איך להגן על הסוללה בקיץ?', 'איפה למקם עמדה בגינה?', 'מתי לעשות טיפול?'],
+  en: ['Where can I find a compatible charger near me?', 'Which charger should I buy?', 'Can I reach Eilat?', 'Why is my battery draining fast?', 'How can I improve my range?', 'How do I protect my battery in summer?', 'Where should I put a charger in my garden?', 'When should I service my car?', 'How does fast charging work?', 'How do I use the 3D film and the launch demo?'],
+  fr: ['Où trouver une borne compatible près de moi ?', 'Quelle borne acheter ?', 'Puis-je atteindre Eilat ?', 'Pourquoi ma batterie se vide rapidement ?', 'Comment améliorer mon autonomie ?', 'Comment protéger ma batterie en été ?', 'Où placer une borne dans mon jardin ?', 'Quand entretenir ma voiture ?', 'Comment fonctionne la recharge rapide ?', 'Comment utiliser le film 3D et la simulation ?'],
+  he: ['איפה יש עמדה תואמת קרוב אליי?', 'איזה מטען ביתי לקנות?', 'האם אגיע לאילת?', 'למה הסוללה מתרוקנת מהר?', 'איך לשפר את הטווח?', 'איך להגן על הסוללה בקיץ?', 'איפה למקם עמדה בגינה?', 'מתי לעשות טיפול?', 'איך עובדת טעינה מהירה?', 'איך משתמשים בסימולציה בתלת-ממד?'],
 };
 
 export default function Assistant() {

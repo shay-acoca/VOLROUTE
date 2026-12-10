@@ -44,7 +44,7 @@ export default function Dashboard() {
                 <BatteryGauge soc={soc}><p className="mt-1 text-sm text-titanium">≈ {rangeKm(vehicle, soc)} km</p></BatteryGauge>
                 <input type="range" min={1} max={100} value={soc} onChange={(e) => setSoc(carUid, Number(e.target.value))} className="w-full accent-electric" aria-label="Battery level" />
                 <dl className="grid w-full grid-cols-2 gap-3 text-start text-sm">
-                  <div><dt className="label">Consumption</dt><dd className="mt-1">{wltpKwh100(vehicle)} kWh/100 km <DataTag kind="catalogue" /></dd></div>
+                  <div><dt className="label">{t('kConsumption')}</dt><dd className="mt-1">{wltpKwh100(vehicle)} kWh/100 km <DataTag kind="catalogue" /></dd></div>
                   <div><dt className="label">Range now</dt><dd className="mt-1">{rangeKm(vehicle, soc)} km <DataTag kind="estimate" /></dd></div>
                 </dl>
                 <p className="flex items-center gap-2 self-start text-xs text-titanium"><DataTag kind="input" /> The app is not connected to your car: the level is the one you set.</p>
@@ -60,10 +60,10 @@ export default function Dashboard() {
                     <p className="text-xl font-semibold">{near.station.name}</p>
                     <div className="flex flex-wrap items-center gap-2"><CompatBadge level={near.compat.level} /><DataTag kind="mapped" /></div>
                     <dl className="grid grid-cols-2 gap-3 text-sm">
-                      <div><dt className="label">Distance</dt><dd className="mt-1">{near.km} km <DataTag kind="estimate" /></dd></div>
-                      <div><dt className="label">Power</dt><dd className="mt-1">{near.compat.kw ? `${near.compat.kw} kW` : 'Not mapped'}</dd></div>
-                      <div><dt className="label">To 80 %</dt><dd className="mt-1">{near.chargeMinutes !== undefined ? fmtMin(near.chargeMinutes) : '—'} <DataTag kind="estimate" /></dd></div>
-                      <div><dt className="label">Cost</dt><dd className="mt-1">{near.chargeCost !== undefined ? `₪${Math.round(near.chargeCost)}` : '—'} <DataTag kind={near.station.pricePerKwh !== undefined ? 'mapped' : 'estimate'} /></dd></div>
+                      <div><dt className="label">{t('kDistance')}</dt><dd className="mt-1">{near.km} km <DataTag kind="estimate" /></dd></div>
+                      <div><dt className="label">{t('kPower')}</dt><dd className="mt-1">{near.compat.kw ? `${near.compat.kw} kW` : 'Not mapped'}</dd></div>
+                      <div><dt className="label">{t('kTo80')}</dt><dd className="mt-1">{near.chargeMinutes !== undefined ? fmtMin(near.chargeMinutes) : '—'} <DataTag kind="estimate" /></dd></div>
+                      <div><dt className="label">{t('kCost')}</dt><dd className="mt-1">{near.chargeCost !== undefined ? `₪${Math.round(near.chargeCost)}` : '—'} <DataTag kind={near.station.pricePerKwh !== undefined ? 'mapped' : 'estimate'} /></dd></div>
                     </dl>
                     <p className="text-xs text-titanium">Arrival at about {near.arrivalSoc}%. Live availability is not published in open data.</p>
                     <Link to={`/map?station=${near.station.id}`} className="mt-auto text-sm text-electric">Open on the map →</Link>
@@ -96,6 +96,7 @@ export default function Dashboard() {
 }
 
 function RouteCard({ from }: { from: string }) {
+  const { t } = useT();
   const { vehicle, soc } = useVehicle();
   const [to, setTo] = useState('eilat');
   const a = cityById(from);
@@ -112,8 +113,8 @@ function RouteCard({ from }: { from: string }) {
       {trip ? (
         <>
           <dl className="grid grid-cols-2 gap-3 text-sm">
-            <div><dt className="label">Distance</dt><dd className="mt-1">≈ {trip.km} km <DataTag kind="estimate" /></dd></div>
-            <div><dt className="label">Energy</dt><dd className="mt-1">≈ {trip.kwh} kWh <DataTag kind="estimate" /></dd></div>
+            <div><dt className="label">{t('kDistance')}</dt><dd className="mt-1">≈ {trip.km} km <DataTag kind="estimate" /></dd></div>
+            <div><dt className="label">{t('kEnergy')}</dt><dd className="mt-1">≈ {trip.kwh} kWh <DataTag kind="estimate" /></dd></div>
           </dl>
           <p className={`rounded-xl px-3 py-2 text-sm ${trip.ok ? 'bg-energy/10 text-energy' : 'bg-amber/10 text-amber'}`} data-testid="trip-verdict">
             {trip.ok ? `Direct: arrival at about ${trip.arrivalSoc}%.` : `Plan a charging stop: the trip needs about ${trip.kwh} kWh and about ${Math.max(0, Math.round((vehicle.batteryKwh * (soc - 10)) / 10) / 10)} kWh are left above the 10 % reserve.`}

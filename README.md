@@ -6,6 +6,10 @@
 
 A web app for electric-car drivers in Israel: where to charge, whether the car will get there, how long it takes and what it costs.
 
+<a href="https://voltroute-ai-qnvj.onrender.com"><img src="public/film/01-intro.webp" alt="The VOLTROUTE GT concept in the opening scene of the film, rendered in real time with three.js" width="100%"></a>
+
+**[Live demo → voltroute-ai-qnvj.onrender.com](https://voltroute-ai-qnvj.onrender.com)** · static site, always on, no account
+
 ## Overview
 
 Charger maps list sockets, not answers. VOLTROUTE AI starts from your car and its battery level and tells you which stations you can actually reach and use, how long a charge to 80 % takes, and whether a trip needs a stop. Every figure says where it comes from: your input, the vehicle catalogue, OpenStreetMap, or an estimate.
@@ -46,16 +50,24 @@ Charger maps list sockets, not answers. VOLTROUTE AI starts from your car and it
 
 ## The film (home page)
 
+| X-ray | Exploded view | Battery pack | Charging |
+| :---: | :---: | :---: | :---: |
+| <img src="public/film/03-xray.webp" alt="X-ray scene" width="200"> | <img src="public/film/04-explode.webp" alt="Exploded view" width="200"> | <img src="public/film/05-battery.webp" alt="Battery cells" width="200"> | <img src="public/film/09-powerup.webp" alt="Charging scene" width="200"> |
+
+<sub>Stills rendered from the live film by <code>scripts/capture-film.mjs</code>; the site shows them while the 3D loads or when WebGL is unavailable.</sub>
+
+
 The home page opens with a ten-scene film that the scroll drives, frame by frame, forwards and backwards: **The future is electric → Designed to perform → Beyond the surface → Engineered from within → The heart of electric power → Reassembly → Electric motion → Intelligent routing → Power up → Never stop moving**, ending on the dashboard and the rest of the app.
 
 - **Real-time 3D, not videos.** One three.js canvas renders the car, its electric platform and three sets (black lab, night road, charging hub). `src/film/timeline.ts` is the script: every value (camera spline, lights, x-ray plane, explode amount, speed, battery, map) is a pure function of the scroll progress, so scrolling back rewinds the film. It is unit-tested for continuity and NaN.
-- **The car** is a detailed glTF model (“Car Concept” by Eric Chadwick, CC BY 4.0, Khronos glTF Sample Assets) re-materialised as the VOLTROUTE GT concept: liquid-titanium clearcoat paint, carbon weave, leather, transmissive glass, blue calipers, an electric instrument cluster, logos removed (`scripts/build-car.mjs`, meshopt with simplified meshes + WebP, 1.9 MB). Doors, hood, wheels, seats and panels are real separate parts, which the exploded view moves apart.
+- **The car** is a detailed glTF model (“Car Concept” by Eric Chadwick, CC BY 4.0, Khronos glTF Sample Assets) re-materialised as the VOLTROUTE GT concept: liquid-titanium clearcoat paint, carbon weave, leather, transmissive glass, blue calipers, an electric instrument cluster, logos removed (`scripts/build-car.mjs`, meshopt with simplified meshes + WebP, 2.1 MB). Doors, hood, wheels, seats and panels are real separate parts, which the exploded view moves apart.
 - **The electric platform** is modelled in code at real scale (`src/film/powertrain.ts`): about 1 090 cells in 4680 format (218s5p, instanced), busbars, cooling plate and cross-members, BMS board, two drive units with a stator, copper hairpins and a rotor that the cutaway opens, inverters, half shafts, double-wishbone suspension with coil-overs, aluminium rails, a radiator and coolant loop, and orange high-voltage cables with current flowing in them.
 - **Look:** studio light rig rendered into a reflection cube, planar floor reflections, analytic contact shadows, ACES tone mapping, bloom, light grain; the x-ray is a laser plane that clips the paint and reveals a Fresnel shell.
 - **The story is real where it can be:** the trip is the OSRM road route Tel Aviv → Rosh Pina (131 km to the stop), the stop is the Afcon EV station in Karmiel as mapped on OpenStreetMap (4 × CCS2, 180 kW), and the decision, arrival level and charge time come from the app's own functions (`src/film/story.ts`). The map scene is MapLibre with OpenFreeMap tiles. Everything about the car itself is **demo data** and is labelled so on screen.
 - **Opening and wind tunnel:** a line of light crosses the screen and uncovers the car; scene titles rise letter by letter; in *Designed to perform* the camera holds the profile while the wind rises (streaks on a 2D canvas, a giant figure standing behind the car in the 3D scene, the reading in the corner) until the drag coefficient is measured. Readouts are set in a condensed mono, parts are called out with numbered labels on hairlines.
-- **Sound (off by default):** the air in the tunnel, the road and the electric drive's whine, the laser's hum during the scans and the charger's mains hum, all synthesised with Web Audio from the film's state (`src/film/sound.ts`), no audio files.
-- **After the film:** a press-and-hold launch demo, 0–100 km/h in the concept's demo time, with a gauge, the picture leaning in and the drive's sound (`src/film/Launch.tsx`).
+- **Sound (off by default):** the air in the tunnel, the road and the electric drive's whine, the regenerative braking, the laser's hum during the scans and the charger's mains hum, plus short cues (power on, charge port, plug, charge start and end), all synthesised with Web Audio from the film's state (`src/film/sound.ts`), no audio files.
+  A volume slider sits next to the switch; the choice and the volume are kept in the browser, the sound comes back only on the visitor's next click, and it is suspended while the tab is hidden.
+- **After the film:** a press-and-hold launch demo, 0–100 km/h in the concept's demo time, with a gauge, the picture leaning in and the drive's sound. Letting go brakes at about 1 g. Battery power (kW, negative while regenerating) and the net energy (Wh) are computed from inertia, air drag and rolling resistance with the concept's demo mass and drag (`src/film/drive.ts`, unit-tested; `src/film/Launch.tsx`).
 - **Every device:** quality tiers (reflections, bloom, resolution) with a render size that adapts to hold 60 fps and a step down to a lower tier only if that is not enough, a *Lite mode* switch, framing adapted to portrait screens, native scrolling, and a still per scene (`public/film`, rendered by `scripts/capture-film.mjs`) shown while the 3D loads, without WebGL, or when the system asks for reduced motion. A text version of the film is available to screen readers, and a *Skip the film* button goes straight to the app.
 - **Electric Anatomy** (`/anatomy`) reuses the same car in free-look: drag to turn it, click a system to open its chapter.
 
@@ -92,7 +104,7 @@ No environment variables are needed.
 ```bash
 npm run lint         # oxlint
 npm run typecheck
-npm test             # 42 unit tests: calculators, recommendations, trip check, film script and story
+npm test             # 44 unit tests: calculators, recommendations, trip check, film script and story
 npm run build
 npm run test:e2e     # 28 Playwright tests, desktop and mobile emulation, WebGL in software
 ```
@@ -109,4 +121,4 @@ Known limits: coverage is whatever OpenStreetMap has mapped, prices are rarely k
 
 **https://voltroute-ai-qnvj.onrender.com** (static site, always on)
 
-Private repository · © 2026 Shay Acoca, all rights reserved. Station data © OpenStreetMap contributors (ODbL). Photo credits are listed on the Credits page.
+© 2026 Shay Acoca, all rights reserved (the code is public to read, not licensed for reuse). Station data © OpenStreetMap contributors (ODbL). Photo credits are listed on the Credits page.
